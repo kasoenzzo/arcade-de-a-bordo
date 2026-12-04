@@ -820,3 +820,36 @@ html.introing,html.introing body{overflow:hidden}
 .dsel{display:flex;align-items:center;gap:10px;margin:4px 0 2px}
 .dsel button{flex:none;width:46px;height:46px;border-radius:50%;border:3px solid #111;background:none;font:400 1.6rem/1 "Lilita",var(--fd);color:#111}
 .dsel output{flex:1;text-align:center;font:400 2rem/1 "Lilita",var(--fd);color:#b3261e}
+/* ======== Sexta tanda ======== */
+.ml{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:8px}
+.ml button{aspect-ratio:1;border:0;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,#0b0c12 0 46%,#5a3b26 48% 62%,#3f2a1b 64%);position:relative;overflow:hidden;padding:0;touch-action:manipulation}
+.ml .mo{position:absolute;left:22%;right:22%;bottom:-70%;height:62%;border-radius:50% 50% 10% 10%;background:radial-gradient(circle at 35% 30%,#b07a52,#8a5a3a 60%);transition:bottom .12s ease-out}
+.ml .mo::before{content:"";position:absolute;left:24%;top:30%;width:12%;height:12%;border-radius:50%;background:#111;box-shadow:calc(var(--x,1)*22px) 0 0 #111}
+.ml .mo::after{content:"";position:absolute;left:38%;top:48%;width:24%;height:16%;border-radius:50%;background:#ff7aa8}
+.ml .up .mo{bottom:6%}.ml .gold .mo{background:radial-gradient(circle at 35% 30%,#fff1a8,#ffc53d 60%)}
+.ml .helm .mo{background:radial-gradient(circle at 35% 30%,#b07a52,#8a5a3a 60%);box-shadow:inset 0 14px 0 #5b9dff}
+.ml .hit .mo{bottom:-70%;transition:bottom .25s}
+.inp{margin:12px auto 0;max-width:220px;text-align:center;font:400 2.4rem/1.2 "Lilita",var(--fd);background:#ffffff10;border-radius:12px;padding:6px;min-height:58px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kp button{min-height:54px;border:0;border-radius:14px;background:var(--cream);color:#111;font:400 1.5rem "Lilita",var(--fd);box-shadow:0 4px 0 #0003}
+.kp button[data-k="OK"]{background:var(--jade)}
+.slots2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:52px}
+.slots2 span{width:38px;height:46px;border-radius:8px;border:3px dashed #ffffff40;display:grid;place-items:center;font:400 1.5rem "Lilita",var(--fd)}
+.slots2 span.hint{border-style:solid;border-color:var(--sun)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.tiles button{width:46px;height:52px;border:0;border-radius:10px;background:var(--cream);color:#111;font:400 1.6rem "Lilita",var(--fd);box-shadow:0 5px 0 #0003}
+.tiles button:disabled{opacity:.18}
+.bcard{margin-top:10px;display:grid;gap:4px}
+.bfr{display:grid;grid-template-columns:24px repeat(10,minmax(0,1fr));gap:2px;font-size:.7rem}
+.bfr span{color:var(--mute);font-weight:900;align-self:center}.bfr b{background:#ffffff0c;border-radius:5px;text-align:center;font:400 .85rem/1.9 "Lilita",var(--fd);min-height:24px}.bfr b.on{box-shadow:inset 0 0 0 2px var(--sky)}
+.ce{position:relative;display:inline-grid;grid-template-rows:auto 1fr auto;justify-items:center;width:62px;height:94px;border-radius:8px;background:#fbf8f1;color:var(--pc);padding:4px;box-shadow:0 3px 0 #0005;flex:none;box-sizing:border-box}
+.ce b{font:400 1.1rem/1 "Lilita",var(--fd);justify-self:start}.ce svg{width:38px;height:38px;align-self:center}.ce small{font:900 .5rem var(--fb);text-transform:uppercase;letter-spacing:.06em;min-height:.6rem}
+.ce.dn{background:repeating-linear-gradient(45deg,#7a1f2b 0 6px,#5e1621 6px 12px);box-shadow:inset 0 0 0 4px #fbf8f1,0 3px 0 #0005}
+.brt{padding:12px 10px;margin:0;display:grid;gap:12px}
+.hand3{display:flex;gap:8px;justify-content:center;min-height:94px}.hand3.cpu .ce{width:48px;height:72px}
+.hand3 .ce.can{cursor:pointer;box-shadow:0 0 0 3px var(--sun),0 3px 0 #0005}
+.mid3{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.tr{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:90px}.tr small{font:900 .6rem var(--fb);text-transform:uppercase;color:var(--cream);text-align:center}
+.tr .trc{transform:rotate(90deg) translateX(10px);margin:8px 0}.tr .dkc{position:absolute;top:0;left:14px}.tr .dkc .ce{width:48px;height:72px}
+.tb3{display:flex;gap:10px;justify-content:center;min-height:94px}.tb3 .ce.cpu{transform:rotate(-6deg)}.tb3 .ce.me{transform:rotate(5deg)}
+.hand4{display:flex;flex-wrap:wrap;gap:6px;min-height:94px}.hand4 .ce{animation:enter .3s var(--ease) both}
