@@ -84,15 +84,15 @@ function home() {
     <p class="sub">Para reírse a 10.000 metros, sin conexión</p>
     <div class="stats"><span class="pill"><b>${ALL.length}</b> chistes</span><span class="pill"><b>${read}</b> leídos</span><span class="pill"><b>${favs.size}</b> ★</span></div>
   </section>
-  <button class="big" data-go="#/azar">🎲 Un chiste al azar</button>
+  <button class="big" data-go="azar">🎲 Un chiste al azar</button>
   <div class="row2">
-    <button class="ghost" data-go="#/favs">⭐ Favoritos</button>
-    <button class="ghost" data-go="#/buscar">🔎 Buscar</button>
+    <button class="ghost" data-go="favs">⭐ Favoritos</button>
+    <button class="ghost" data-go="buscar">🔎 Buscar</button>
   </div>
   <h2>Categorías</h2>
   <div class="cats">${CATS.map(c => {
     const l = byCat(c.id), s = l.filter(j => seen.has(j.id)).length;
-    return `<button class="cat${s ? ' has-bar' : ''}" style="--c:${c.color}" data-go="#/c/${c.id}">
+    return `<button class="cat${s ? ' has-bar' : ''}" style="--c:${c.color}" data-go="c-${c.id}">
       <span class="e">${c.emoji}</span><span class="n">${c.name}</span><span class="k">${l.length} chistes${s ? ` · ${s} leídos` : ''}</span>
       ${s ? `<span class="bar"><i style="width:${Math.round(s / l.length * 100)}%"></i></span>` : ''}</button>`;
   }).join('')}</div>
@@ -112,7 +112,7 @@ function openDeck(list, title, sub, color, startId) {
   }
   renderReader();
 }
-const topBar = (t, s) => `<div class="top"><button class="back" data-go="#/" aria-label="Volver">‹</button><div class="t"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
+const topBar = (t, s) => `<div class="top"><button class="back" data-go="inicio" aria-label="Volver">‹</button><div class="t"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
 function bindTop() {}
 
 function renderReader() {
@@ -224,26 +224,33 @@ function search() {
   setTimeout(() => inp.focus(), 50);
 }
 
-/* ---------- Rutas ---------- */
-function route() {
-  const h = location.hash || '#/';
-  let m;
-  if (h === '#/azar') openDeck(unseenFirst(ALL), 'Al azar', 'Todas las categorías', '');
-  else if (h === '#/favs') openDeck(ALL.filter(j => favs.has(j.id)).reverse(), 'Favoritos', favs.size + ' guardados', '');
-  else if (h === '#/buscar') search();
-  else if ((m = h.match(/^#\/c\/(\w+)/)) && CAT[m[1]]) { const c = CAT[m[1]]; openDeck(unseenFirst(byCat(c.id)), c.emoji + ' ' + c.name, byCat(c.id).length + ' chistes', c.color); }
-  else home();
+/* ---------- Rutas (nombres simples: #azar, #favs, #buscar, #c-medicos) ---------- */
+let cur = null;
+function render(h) {
+  cur = h; let m;
+  if (h === 'azar') openDeck(unseenFirst(ALL), 'Al azar', 'Todas las categorías', '');
+  else if (h === 'favs') openDeck(ALL.filter(j => favs.has(j.id)).reverse(), 'Favoritos', favs.size + ' guardados', '');
+  else if (h === 'buscar') search();
+  else if ((m = h.match(/^c-(\w+)$/)) && CAT[m[1]]) { const c = CAT[m[1]]; openDeck(unseenFirst(byCat(c.id)), c.emoji + ' ' + c.name, byCat(c.id).length + ' chistes', c.color); }
+  else { cur = 'inicio'; home(); }
   window.scrollTo(0, 0);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); location.hash = b.dataset.go; } });
+function nav(h) {
+  render(h);
+  try { const want = h === 'inicio' ? '' : '#' + h; if (location.hash !== want) { if (want) location.hash = want; else history.pushState(null, '', location.pathname + location.search); } } catch {}
+}
+const fromHash = () => (location.hash || '').replace(/^#\/?/, '').replace('/', '-') || 'inicio';
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); nav(b.dataset.go); } });
 document.addEventListener('keydown', e => {
   if (!document.querySelector('.card')) return;
   if (e.key === 'ArrowRight') go(1);
   else if (e.key === 'ArrowLeft') go(-1);
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); revealed ? go(1) : reveal(); }
 });
-window.addEventListener('hashchange', route);
-route();
+const sync = () => { const h = fromHash(); if (h !== cur) render(h); };
+window.addEventListener('hashchange', sync);
+window.addEventListener('popstate', sync);
+render(fromHash());
 
 /* modo sin conexión */
 if ('serviceWorker' in navigator && window.isSecureContext) {
