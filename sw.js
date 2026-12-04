@@ -1,4 +1,4 @@
-const C='arcade-v16';
+const C='arcade-v17';
 const FILES=['./','./index.html','./styles.css','./core.js','./games-a.js','./games-b.js','./games-c.js','./games-d.js','./games-e.js','./games-f.js','./games-g.js','./app.js','./manifest.webmanifest','./icon-180.png','./icon-512.png','./fonts/unbounded.woff2','./fonts/jakarta.woff2','./fonts/bc600.woff2','./fonts/bc800.woff2','./fonts/b500.woff2','./fonts/b700.woff2','./fonts/bungee.woff2','./fonts/lilita.woff2','./fonts/nunito700.woff2','./fonts/nunito900.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

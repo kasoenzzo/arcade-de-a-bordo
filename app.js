@@ -138,14 +138,16 @@ const home=()=>{const n=ORDER.length,last=store.get('last',''),played=store.get(
   const fl=$(app,'#fl');
   const drawFlight=()=>{const f=store.get('flight',null),now=Date.now();
     const stub=`<div class="cl-stub"><b>AB040</b><svg viewBox="0 0 60 18" preserveAspectRatio="none">${Array.from({length:22},(_,i)=>`<rect x="${i*2.7}" y="0" width="${1+(i*7%3)*.6}" height="18"/>`).join('')}</svg></div>`;
-    if(!f){fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>Etiqueta de facturación</small><b>¿Cuánto dura tu vuelo?</b><div class="hrs" id="fh">${[10,11,12,13,14].map(h=>`<button data-h="${h}" class="${h===store.get('flh',12)?'on':''}">${h} h</button>`).join('')}</div><button class="go2" id="fst">Facturar y despegar</button></div></div>`;return}
+    const dh=store.get('flh',2),dtxt=h=>{const m=Math.round(h*60);return (Math.floor(m/60)?Math.floor(m/60)+' h':'')+(m%60?(Math.floor(m/60)?' ':'')+m%60+' min':'')};
+    if(!f){fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>Etiqueta de facturación</small><b>¿Cuánto dura tu vuelo?</b><div class="dsel"><button data-d="-1" aria-label="Media hora menos">−</button><output>${dtxt(dh)}</output><button data-d="1" aria-label="Media hora más">+</button></div><div class="hrs" id="fh">${[1,2,3,5,8,12].map(h=>`<button data-h="${h}" class="${h===dh?'on':''}">${h} h</button>`).join('')}</div><button class="go2" id="fst">Facturar y despegar</button></div></div>`;return}
     const end=f.t0+f.h*3600e3,left=end-now,t=clamp((now-f.t0)/(f.h*3600e3),0,1),landed=left<=0;
     fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>${landed?'Aterrizado':'Tiempo de vuelo restante'}</small><b class="big">${landed?'¡Bienvenido!':hm(left)}</b>
       <div class="trk"><i style="width:${t*100}%"></i><span style="left:${t*100}%"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor" transform="rotate(90 12 12)"/></svg></span></div>
       <div class="cl-f"><span>Salida ${hhmm(f.t0)}</span><button class="lnk2" id="fend">${landed?'Nuevo vuelo':'Terminar'}</button><span>Llegada ${hhmm(end)}</span></div></div></div>`};
   fl.onclick=e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.h){store.set('flh',+b.dataset.h);fl.querySelectorAll('#fh button').forEach(x=>x.classList.toggle('on',x===b));sfx.tap()}
-    else if(b.id==='fst'){store.set('flight',{t0:Date.now(),h:store.get('flh',12)});sfx.win();A.confetti(80);drawFlight()}
+    if(b.dataset.h){store.set('flh',+b.dataset.h);sfx.tap();drawFlight()}
+    else if(b.dataset.d){store.set('flh',clamp(store.get('flh',2)+(+b.dataset.d)*.5,.5,18));sfx.tap();drawFlight()}
+    else if(b.id==='fst'){store.set('flight',{t0:Date.now(),h:store.get('flh',2)});sfx.win();A.confetti(80);drawFlight()}
     else if(b.id==='fend'){store.set('flight',null);sfx.tap();drawFlight()}};
   drawFlight();const ft=setInterval(drawFlight,30000);
   return()=>{clearInterval(ft)}};
