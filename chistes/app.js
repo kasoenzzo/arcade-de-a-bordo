@@ -1,0 +1,252 @@
+(() => {
+'use strict';
+const CATS = [
+  ['cortos',      '¿Qué le dice…?',     '💬', '#ffc93c'],
+  ['vanun',       'Van dos y…',         '🚶', '#ff9f6b'],
+  ['jaimito',     'Jaimito',            '🧒', '#4fd1a5'],
+  ['medicos',     'Doctor, doctor',     '🩺', '#62a8ff'],
+  ['animales',    'Animales',           '🐧', '#9be15d'],
+  ['camarero',    '¡Camarero!',         '🍲', '#ff8fb1'],
+  ['trabajo',     'Oficina y jefes',    '💼', '#b18cff'],
+  ['informatica', 'Informáticos',       '💻', '#5ee0e6'],
+  ['familia',     'Familia',            '👵', '#ffb86b'],
+  ['avion',       'Aviones y viajes',   '✈️', '#8ecbff'],
+  ['colegio',     'En el cole',         '🎒', '#f7e463'],
+  ['colmos',      'Colmos',             '🤯', '#ff7a7a'],
+  ['toctoc',      'Toc, toc',           '🚪', '#c3a6ff'],
+  ['palabras',    'Juegos de palabras', '🔤', '#7ee8b4'],
+  ['deporte',     'Deporte',            '⚽', '#a8e06a'],
+  ['ciencia',     'Ciencia y mates',    '🧪', '#7fd3ff'],
+  ['situaciones', 'Situaciones',        '🤷', '#ffa8d6'],
+].filter(c => window.J && J[c[0]]).map(([id, name, emoji, color]) => ({ id, name, emoji, color }));
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const ALL = [];
+for (const c of CATS) {
+  J[c.id].trim().split(/\n\s*\n/).forEach(raw => {
+    raw = raw.trim(); if (!raw) return;
+    const [q, a] = raw.split(' || ');
+    ALL.push({ id: hash(raw), cat: c.id, q: q.trim(), a: a ? a.trim() : null, plain: raw.replace(' || ', ' ').toLowerCase() });
+  });
+}
+const BY_ID = Object.fromEntries(ALL.map(j => [j.id, j]));
+const byCat = id => ALL.filter(j => j.cat === id);
+
+/* almacenamiento local (puede fallar en algunos contextos) */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('chistes:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('chistes:' + k, JSON.stringify(v)); } catch {} }
+};
+let favs = new Set(store.get('favs', []));
+let seen = new Set(store.get('seen', []));
+const saveFavs = () => store.set('favs', [...favs]);
+const saveSeen = () => store.set('seen', [...seen]);
+
+const $app = document.getElementById('app');
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
+const unseenFirst = list => { const u = shuffle(list.filter(j => !seen.has(j.id))), s = shuffle(list.filter(j => seen.has(j.id))); return u.concat(s); };
+
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1600);
+}
+function burst(x, y, set = ['😂', '🤣', '😆', '✨']) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 9; i++) {
+    const e = document.createElement('div'); e.className = 'burst'; e.textContent = set[i % set.length];
+    const ang = Math.random() * Math.PI * 2, d = 70 + Math.random() * 90;
+    e.style.left = x - 13 + 'px'; e.style.top = y - 13 + 'px';
+    e.style.setProperty('--x', Math.cos(ang) * d + 'px'); e.style.setProperty('--y', Math.sin(ang) * d - 40 + 'px');
+    e.style.setProperty('--r', (Math.random() * 120 - 60) + 'deg');
+    document.body.appendChild(e); setTimeout(() => e.remove(), 1000);
+  }
+}
+function haptic() { try { navigator.vibrate && navigator.vibrate(12); } catch {} }
+
+/* formato del texto: los diálogos con raya */
+function fmt(text) {
+  return text.split('\n').map(l => {
+    const d = /^- /.test(l);
+    return `<p class="${d ? 'd' : ''}">${esc(d ? '—' + l.slice(2) : l)}</p>`;
+  }).join('');
+}
+
+/* ---------- Portada ---------- */
+function home() {
+  document.title = 'Chistes de a bordo';
+  const read = ALL.filter(j => seen.has(j.id)).length;
+  $app.innerHTML = `
+  <section class="hero">
+    <div class="logo">JA</div>
+    <h1>Chistes <span>de a bordo</span></h1>
+    <p class="sub">Para reírse a 10.000 metros, sin conexión</p>
+    <div class="stats"><span class="pill"><b>${ALL.length}</b> chistes</span><span class="pill"><b>${read}</b> leídos</span><span class="pill"><b>${favs.size}</b> ★</span></div>
+  </section>
+  <button class="big" data-go="#/azar">🎲 Un chiste al azar</button>
+  <div class="row2">
+    <button class="ghost" data-go="#/favs">⭐ Favoritos</button>
+    <button class="ghost" data-go="#/buscar">🔎 Buscar</button>
+  </div>
+  <h2>Categorías</h2>
+  <div class="cats">${CATS.map(c => {
+    const l = byCat(c.id), s = l.filter(j => seen.has(j.id)).length;
+    return `<button class="cat${s ? ' has-bar' : ''}" style="--c:${c.color}" data-go="#/c/${c.id}">
+      <span class="e">${c.emoji}</span><span class="n">${c.name}</span><span class="k">${l.length} chistes${s ? ` · ${s} leídos` : ''}</span>
+      ${s ? `<span class="bar"><i style="width:${Math.round(s / l.length * 100)}%"></i></span>` : ''}</button>`;
+  }).join('')}</div>
+  <p class="foot">Funciona sin internet · ${read ? '<button id="reset">Empezar de cero los leídos</button>' : 'Desliza las tarjetas para pasar de chiste'}</p>`;
+  const r = document.getElementById('reset');
+  if (r) r.onclick = () => { seen.clear(); saveSeen(); home(); toast('Leídos a cero'); };
+}
+
+/* ---------- Lector ---------- */
+let deck = [], idx = 0, revealed = false, deckTitle = '', deckSub = '', deckColor = '';
+function openDeck(list, title, sub, color, startId) {
+  deck = list; deckTitle = title; deckSub = sub; deckColor = color;
+  idx = Math.max(0, startId ? deck.findIndex(j => j.id === startId) : 0);
+  if (!deck.length) {
+    $app.innerHTML = `${topBar(title, '')}<p class="empty">Todavía no tienes favoritos.<br>Toca ☆ en un chiste para guardarlo aquí.</p>`;
+    bindTop(); return;
+  }
+  renderReader();
+}
+const topBar = (t, s) => `<div class="top"><button class="back" data-go="#/" aria-label="Volver">‹</button><div class="t"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
+function bindTop() {}
+
+function renderReader() {
+  document.title = deckTitle + ' · Chistes de a bordo';
+  $app.innerHTML = `${topBar(deckTitle, deckSub)}
+  <div class="stage" id="stage"></div>
+  <div class="nav">
+    <button class="prev" aria-label="Anterior">←</button>
+    <button class="fav" aria-label="Favorito">☆</button>
+    <button class="next">Otro →</button>
+    <button class="share" aria-label="Compartir">⤴</button>
+  </div>
+  <p class="hint">Desliza la tarjeta o usa las flechas</p>`;
+  $app.querySelector('.prev').onclick = () => go(-1);
+  $app.querySelector('.next').onclick = () => go(1);
+  $app.querySelector('.fav').onclick = e => toggleFav(e);
+  $app.querySelector('.share').onclick = share;
+  drawCard(true);
+}
+function drawCard(first) {
+  const j = deck[idx], c = CAT[j.cat], st = document.getElementById('stage');
+  revealed = !j.a;
+  st.innerHTML = `<article class="card${first ? '' : ' in'}" style="--c:${c.color}">
+    <span class="tag">${c.emoji} ${c.name}</span>
+    <div class="txt"><div class="in">${j.a ? `<div class="q">${esc(j.q)}</div><div class="ans"><button class="reveal">Ver respuesta 👀</button></div>` : fmt(j.q)}</div></div>
+    <div class="num">${idx + 1} / ${deck.length}</div></article>`;
+  const card = st.firstElementChild;
+  if (j.a) {
+    card.querySelector('.reveal').onclick = e => { e.stopPropagation(); reveal(e); };
+    card.onclick = e => { if (!revealed && !card.dragged) reveal(e); };
+  }
+  swipe(card);
+  if (!j.a) markSeen(j);
+  const f = $app.querySelector('.fav'); const on = favs.has(j.id);
+  f.textContent = on ? '★' : '☆'; f.classList.toggle('on', on);
+  $app.querySelector('.prev').style.opacity = idx ? 1 : .35;
+}
+function reveal(e) {
+  const j = deck[idx]; if (revealed) return; revealed = true;
+  const box = document.querySelector('.card .ans'); box.innerHTML = `<div class="a">${esc(j.a)}</div>`;
+  markSeen(j); haptic();
+  const r = box.getBoundingClientRect(); burst(e && e.clientX ? e.clientX : r.left + 60, r.top + 20);
+}
+function markSeen(j) { if (!seen.has(j.id)) { seen.add(j.id); saveSeen(); } }
+function go(d) {
+  const n = idx + d;
+  if (n < 0) { toast('Este es el primero'); return; }
+  const card = document.querySelector('.card');
+  if (n >= deck.length) {
+    // fin del mazo: se baraja de nuevo
+    deck = shuffle(deck); idx = 0; toast('¡Te los has leído todos! Barajo otra vez');
+  } else idx = n;
+  if (card) { card.classList.add(d > 0 ? 'out-l' : 'out-r'); setTimeout(() => drawCard(false), 180); } else drawCard(false);
+}
+function toggleFav(e) {
+  const j = deck[idx];
+  if (favs.has(j.id)) { favs.delete(j.id); toast('Quitado de favoritos'); }
+  else { favs.add(j.id); toast('Guardado en favoritos'); const r = e.currentTarget.getBoundingClientRect(); burst(r.left + r.width / 2, r.top, ['⭐', '💛', '✨']); haptic(); }
+  saveFavs();
+  const f = $app.querySelector('.fav'), on = favs.has(j.id); f.textContent = on ? '★' : '☆'; f.classList.toggle('on', on);
+}
+async function share() {
+  const j = deck[idx];
+  const text = (j.a ? j.q + '\n' + j.a : j.q).replace(/^- /gm, '—');
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Copiado'); }
+  catch { toast('No se ha podido copiar'); }
+}
+function swipe(card) {
+  let x0 = null, y0 = 0, dx = 0, lock = null;
+  card.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = 0; lock = null; card.dragged = false; });
+  card.addEventListener('pointermove', e => {
+    if (x0 === null) return;
+    dx = e.clientX - x0; const dy = e.clientY - y0;
+    if (lock === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (lock === 'x') { card.dragged = true; card.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; }
+  });
+  const end = () => {
+    if (x0 === null) return; x0 = null;
+    if (lock === 'x' && Math.abs(dx) > 80) { card.style.transform = ''; go(dx < 0 ? 1 : -1); }
+    else { card.style.transition = 'transform .2s'; card.style.transform = ''; setTimeout(() => { card.style.transition = ''; }, 200); }
+    setTimeout(() => { card.dragged = false; }, 0);
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+
+/* ---------- Búsqueda ---------- */
+function search() {
+  document.title = 'Buscar · Chistes de a bordo';
+  $app.innerHTML = `${topBar('Buscar', ALL.length + ' chistes')}<input class="search" type="search" placeholder="Busca una palabra: pato, jefe, avión…" autocomplete="off"><div class="list" id="res"></div>`;
+  const inp = $app.querySelector('.search'), res = document.getElementById('res');
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const run = () => {
+    const q = norm(inp.value.trim()); store.set('q', inp.value);
+    if (q.length < 2) { res.innerHTML = '<p class="empty">Escribe al menos dos letras</p>'; return; }
+    const hits = ALL.filter(j => norm(j.plain).includes(q));
+    if (!hits.length) { res.innerHTML = '<p class="empty">Nada por aquí. Prueba otra palabra.</p>'; return; }
+    const hl = s => { const n = norm(s); const i = n.indexOf(q); const t = s.length > 130 ? s.slice(0, 130) + '…' : s;
+      return i >= 0 && i + q.length <= t.length ? esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)) : esc(t); };
+    res.innerHTML = `<p class="hint" style="margin:0">${hits.length} resultado${hits.length > 1 ? 's' : ''}</p>` + hits.slice(0, 80).map(j =>
+      `<button class="item" style="--c:${CAT[j.cat].color}" data-id="${j.id}"><small>${CAT[j.cat].emoji} ${CAT[j.cat].name}</small>${hl(j.q.replace(/^- /gm, '—').replace(/\n/g, ' '))}</button>`).join('');
+    res.querySelectorAll('.item').forEach(b => b.onclick = () => {
+      openDeck(hits, 'Búsqueda', '«' + inp.value.trim() + '»', '', b.dataset.id);
+    });
+  };
+  inp.value = store.get('q', ''); inp.oninput = run; run();
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* ---------- Rutas ---------- */
+function route() {
+  const h = location.hash || '#/';
+  let m;
+  if (h === '#/azar') openDeck(unseenFirst(ALL), 'Al azar', 'Todas las categorías', '');
+  else if (h === '#/favs') openDeck(ALL.filter(j => favs.has(j.id)).reverse(), 'Favoritos', favs.size + ' guardados', '');
+  else if (h === '#/buscar') search();
+  else if ((m = h.match(/^#\/c\/(\w+)/)) && CAT[m[1]]) { const c = CAT[m[1]]; openDeck(unseenFirst(byCat(c.id)), c.emoji + ' ' + c.name, byCat(c.id).length + ' chistes', c.color); }
+  else home();
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); location.hash = b.dataset.go; } });
+document.addEventListener('keydown', e => {
+  if (!document.querySelector('.card')) return;
+  if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); revealed ? go(1) : reveal(); }
+});
+window.addEventListener('hashchange', route);
+route();
+
+/* modo sin conexión */
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
