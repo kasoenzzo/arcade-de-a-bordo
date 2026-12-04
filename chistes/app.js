@@ -1,33 +1,31 @@
 (() => {
 'use strict';
 const CATS = [
-  ['cortos',      '¿Qué le dice…?',     '💬', '#ffc93c'],
-  ['vanun',       'Van dos y…',         '🚶', '#ff9f6b'],
-  ['jaimito',     'Jaimito',            '🧒', '#4fd1a5'],
-  ['medicos',     'Doctor, doctor',     '🩺', '#62a8ff'],
-  ['animales',    'Animales',           '🐧', '#9be15d'],
-  ['camarero',    '¡Camarero!',         '🍲', '#ff8fb1'],
-  ['trabajo',     'Oficina y jefes',    '💼', '#b18cff'],
-  ['informatica', 'Informáticos',       '💻', '#5ee0e6'],
-  ['familia',     'Familia',            '👵', '#ffb86b'],
-  ['avion',       'Aviones y viajes',   '✈️', '#8ecbff'],
-  ['colegio',     'En el cole',         '🎒', '#f7e463'],
-  ['colmos',      'Colmos',             '🤯', '#ff7a7a'],
-  ['toctoc',      'Toc, toc',           '🚪', '#c3a6ff'],
-  ['palabras',    'Juegos de palabras', '🔤', '#7ee8b4'],
-  ['deporte',     'Deporte',            '⚽', '#a8e06a'],
-  ['ciencia',     'Ciencia y mates',    '🧪', '#7fd3ff'],
-  ['situaciones', 'Situaciones',        '🤷', '#ffa8d6'],
+  ['bar',       'De barra de bar',    '🍺', '#ffc93c'],
+  ['historias', 'Clásicos con historia', '📖', '#ff9f6b'],
+  ['negro',     'Humor negro',        '⚰️', '#b9b4c7'],
+  ['picantes',  'Picantes',           '🌶️', '#ff7a7a'],
+  ['pareja',    'Matrimonio y suegras', '💍', '#ff8fb1'],
+  ['medicos',   'Doctor, doctor',     '🩺', '#62a8ff'],
+  ['trabajo',   'Oficina y jefes',    '💼', '#b18cff'],
+  ['avion',     'Aviones y viajes',   '✈️', '#8ecbff'],
+  ['animales',  'Animales',           '🐾', '#9be15d'],
+  ['jaimito',   'Jaimito y el cole',  '🎒', '#4fd1a5'],
+  ['cortos',    'Rápidos',            '⚡', '#f7e463'],
 ].filter(c => window.J && J[c[0]]).map(([id, name, emoji, color]) => ({ id, name, emoji, color }));
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const ALL = [];
 for (const c of CATS) {
-  J[c.id].trim().split(/\n\s*\n/).forEach(raw => {
+  const R = (window.JR && JR[c.id]) || '';
+  J[c.id].trim().split(/\n\s*\n/).forEach((raw, i) => {
     raw = raw.trim(); if (!raw) return;
+    let f = R[i] === undefined ? 2 : +R[i];
+    const m = raw.match(/^\[(\d)\]\s*/); if (m) { f = +m[1]; raw = raw.slice(m[0].length); }
+    if (f === 0) return;
     const [q, a] = raw.split(' || ');
-    ALL.push({ id: hash(raw), cat: c.id, q: q.trim(), a: a ? a.trim() : null, plain: raw.replace(' || ', ' ').toLowerCase() });
+    ALL.push({ id: hash(raw), cat: c.id, f, q: q.trim(), a: a ? a.trim() : null, plain: raw.replace(' || ', ' ').toLowerCase() });
   });
 }
 const BY_ID = Object.fromEntries(ALL.map(j => [j.id, j]));
@@ -42,11 +40,17 @@ let favs = new Set(store.get('favs', []));
 let seen = new Set(store.get('seen', []));
 const saveFavs = () => store.set('favs', [...favs]);
 const saveSeen = () => store.set('seen', [...seen]);
+const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+let days = store.get('days', []); if (!days.includes(today())) { days.push(today()); days = days.slice(-400); store.set('days', days); }
+let daily = store.get('daily', { d: today(), n: 0 }); if (daily.d !== today()) daily = { d: today(), n: 0 };
+let rates = store.get('rates', {});
 
 const $app = document.getElementById('app');
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const unseenFirst = list => { const u = shuffle(list.filter(j => !seen.has(j.id))), s = shuffle(list.filter(j => seen.has(j.id))); return u.concat(s); };
+const wshuffle = a => a.map(j => [Math.pow(Math.random(), 1 / ((j.f || 2) ** 2)), j]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+const unseenFirst = list => { const u = wshuffle(list.filter(j => !seen.has(j.id))), s = wshuffle(list.filter(j => seen.has(j.id))); return u.concat(s); };
+const FUN = { 3: ['🤣', 'Carcajada'], 2: ['😂', 'Risa'], 1: ['🙂', 'Sonrisa'] };
 
 function toast(msg) {
   const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
@@ -75,6 +79,8 @@ function fmt(text) {
 
 /* ---------- Portada ---------- */
 function home() {
+  document.body.dataset.view = 'home';
+  const v = window.HOMES && HOMES[CH.variant()]; if (v) { document.title = 'Chistes de a bordo'; v(); return; }
   document.title = 'Chistes de a bordo';
   const read = ALL.filter(j => seen.has(j.id)).length;
   $app.innerHTML = `
@@ -107,6 +113,7 @@ function openDeck(list, title, sub, color, startId) {
   deck = list; deckTitle = title; deckSub = sub; deckColor = color;
   idx = Math.max(0, startId ? deck.findIndex(j => j.id === startId) : 0);
   if (!deck.length) {
+    document.body.dataset.view = 'reader';
     $app.innerHTML = `${topBar(title, '')}<p class="empty">Todavía no tienes favoritos.<br>Toca ☆ en un chiste para guardarlo aquí.</p>`;
     bindTop(); return;
   }
@@ -116,6 +123,7 @@ const topBar = (t, s) => `<div class="top"><button class="back" data-go="inicio"
 function bindTop() {}
 
 function renderReader() {
+  document.body.dataset.view = 'reader';
   document.title = deckTitle + ' · Chistes de a bordo';
   $app.innerHTML = `${topBar(deckTitle, deckSub)}
   <div class="stage" id="stage"></div>
@@ -136,7 +144,7 @@ function drawCard(first) {
   const j = deck[idx], c = CAT[j.cat], st = document.getElementById('stage');
   revealed = !j.a;
   st.innerHTML = `<article class="card${first ? '' : ' in'}" style="--c:${c.color}">
-    <span class="tag">${c.emoji} ${c.name}</span>
+    <div class="tags"><span class="tag">${c.emoji} ${c.name}</span><span class="fun f${j.f}" title="Lo gracioso que es">${FUN[j.f][0]} ${FUN[j.f][1]}</span></div>
     <div class="txt"><div class="in">${j.a ? `<div class="q">${esc(j.q)}</div><div class="ans"><button class="reveal">Ver respuesta 👀</button></div>` : fmt(j.q)}</div></div>
     <div class="num">${idx + 1} / ${deck.length}</div></article>`;
   const card = st.firstElementChild;
@@ -156,7 +164,7 @@ function reveal(e) {
   markSeen(j); haptic();
   const r = box.getBoundingClientRect(); burst(e && e.clientX ? e.clientX : r.left + 60, r.top + 20);
 }
-function markSeen(j) { if (!seen.has(j.id)) { seen.add(j.id); saveSeen(); } }
+function markSeen(j) { if (!seen.has(j.id)) { seen.add(j.id); saveSeen(); daily.n++; store.set('daily', daily); } }
 function go(d) {
   const n = idx + d;
   if (n < 0) { toast('Este es el primero'); return; }
@@ -203,6 +211,7 @@ function swipe(card) {
 
 /* ---------- Búsqueda ---------- */
 function search() {
+  document.body.dataset.view = 'reader';
   document.title = 'Buscar · Chistes de a bordo';
   $app.innerHTML = `${topBar('Buscar', ALL.length + ' chistes')}<input class="search" type="search" placeholder="Busca una palabra: pato, jefe, avión…" autocomplete="off"><div class="list" id="res"></div>`;
   const inp = $app.querySelector('.search'), res = document.getElementById('res');
@@ -224,6 +233,28 @@ function search() {
   setTimeout(() => inp.focus(), 50);
 }
 
+/* ---------- API para las portadas ---------- */
+const LEVELS = [[0, 'Pasajero serio'], [10, 'Sonrisa tímida'], [40, 'Risueño'], [100, 'Bromista oficial'], [200, 'Cómico de a bordo'], [320, 'Leyenda del chiste'], [ALL.length, 'Rey de la carcajada']];
+window.CH = {
+  ALL, CATS, CAT, byCat, FUN, seen, favs, store, esc, fmt, toast, burst, haptic, shuffle, today,
+  nav: h => nav(h), unseenFirst,
+  play: (list, title, sub, startId) => { document.body.dataset.view = 'reader'; cur = 'x'; openDeck(list, title, sub, '', startId); },
+  markSeen: j => markSeen(j),
+  toggleFav: j => { favs.has(j.id) ? favs.delete(j.id) : favs.add(j.id); saveFavs(); return favs.has(j.id); },
+  readCount: () => ALL.filter(j => seen.has(j.id)).length,
+  catRead: id => byCat(id).filter(j => seen.has(j.id)).length,
+  daily: () => daily.n,
+  days: () => days.slice(),
+  streak: () => { let n = 0; const d = new Date(); while (days.includes(today(d))) { n++; d.setDate(d.getDate() - 1); } return n; },
+  jokeOfDay: () => { const d = new Date(); const k = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); const qa = ALL.filter(j => j.a); return qa[(k * 7919) % qa.length]; },
+  level: () => { const r = ALL.filter(j => seen.has(j.id)).length; let i = 0; while (i < LEVELS.length - 1 && r >= LEVELS[i + 1][0]) i++; const nx = LEVELS[i + 1]; return { name: LEVELS[i][1], i, next: nx ? nx[1] : null, from: LEVELS[i][0], to: nx ? nx[0] : r, read: r }; },
+  rate: (j, v) => { if (v) { rates[j.id] = v; store.set('rates', rates); } return rates[j.id] || 0; },
+  rates: () => rates,
+  resetSeen: () => { seen.clear(); saveSeen(); },
+  variant: () => { const q = +new URLSearchParams(location.search).get('portada'); const v = q || store.get('home', 2); return v === 3 ? 3 : (q && window.HOMES[q] ? q : 2); },
+  setVariant: n => { store.set('home', n); render('inicio'); }
+};
+
 /* ---------- Rutas (nombres simples: #azar, #favs, #buscar, #c-medicos) ---------- */
 let cur = null;
 function render(h) {
@@ -231,6 +262,7 @@ function render(h) {
   if (h === 'azar') openDeck(unseenFirst(ALL), 'Al azar', 'Todas las categorías', '');
   else if (h === 'favs') openDeck(ALL.filter(j => favs.has(j.id)).reverse(), 'Favoritos', favs.size + ' guardados', '');
   else if (h === 'buscar') search();
+  else if (h === 'top') openDeck(unseenFirst(ALL.filter(j => j.f === 3)), '🤣 Los más graciosos', ALL.filter(j => j.f === 3).length + ' carcajadas', '');
   else if ((m = h.match(/^c-(\w+)$/)) && CAT[m[1]]) { const c = CAT[m[1]]; openDeck(unseenFirst(byCat(c.id)), c.emoji + ' ' + c.name, byCat(c.id).length + ' chistes', c.color); }
   else { cur = 'inicio'; home(); }
   window.scrollTo(0, 0);

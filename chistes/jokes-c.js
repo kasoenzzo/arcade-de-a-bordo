@@ -1,434 +1,192 @@
 /* Chistes, parte C */
 window.J = window.J || {};
 
-J.colmos = `¿Cuál es el colmo de un electricista? || Que su mujer se llame Luz y sus hijos le sigan la corriente.
-
-¿Cuál es el colmo de un jardinero? || Que su novia se llame Rosa y lo deje plantado.
-
-¿Cuál es el colmo de un astronauta? || Quedarse sin espacio.
-
-¿Cuál es el colmo de un músico? || Que su mujer se llame Mi y se vaya con un Do.
-
-¿Cuál es el colmo de un ciego? || Enamorarse a primera vista.
-
-¿Cuál es el colmo de un calvo? || Tener ideas descabelladas.
-
-¿Cuál es el colmo de un matemático? || Tener problemas en casa y no poder resolverlos.
-
-¿Cuál es el colmo de un fotógrafo? || Que su vida no tenga enfoque.
-
-¿Cuál es el colmo de un sastre? || Que no le salgan las cosas a medida.
-
-¿Cuál es el colmo de un relojero? || Que no tenga tiempo para nada.
-
-¿Cuál es el colmo de un torero? || Tener un hijo que sea un manso.
-
-¿Cuál es el colmo de un policía? || Que su hija se llame Esposa.
-
-¿Cuál es el colmo de un abogado? || Perder el juicio.
-
-¿Cuál es el colmo de un libro? || Que en otoño se le caigan las hojas.
-
-¿Cuál es el colmo de un pez? || Morir ahogado.
-
-¿Cuál es el colmo de Aladino? || Tener mal genio.
-
-¿Cuál es el colmo de un vampiro? || Tener sangre fría.
-
-¿Cuál es el colmo de una costurera? || Perder el hilo de la conversación.
-
-¿Cuál es el colmo de un arquitecto? || Construir castillos en el aire.
-
-¿Cuál es el colmo de un ladrón? || Robarle el sueño a alguien.
-
-¿Cuál es el colmo de una enfermera? || Tener paciencia con los pacientes impacientes.`;
-
-J.toctoc = `Toc, toc.
-- ¿Quién es?
-- Ana.
-- ¿Qué Ana?
-- ¡Ana-ranja!
-
-Toc, toc.
-- ¿Quién es?
-- Lola.
-- ¿Qué Lola?
-- La Lola-vadora, que viene a por la ropa sucia.
-
-Toc, toc.
-- ¿Quién es?
-- Elsa.
-- ¿Qué Elsa?
-- Elsa-lero no viene, vengo yo.
-
-Toc, toc.
-- ¿Quién es?
-- Yo.
-- ¿Qué yo?
-- Yo-gur de fresa.
-
-Toc, toc.
-- ¿Quién es?
-- Ramón.
-- ¿Qué Ramón?
-- Ramón-tón de cosas que contarte.
-
-Toc, toc.
-- ¿Quién es?
-- Paca.
-- ¿Qué Paca?
-- Paca-llarte la boca, abre ya.
-
-Toc, toc.
-- ¿Quién es?
-- Susana.
-- ¿Qué Susana?
-- Susana-horia está en la nevera.
-
-Toc, toc.
-- ¿Quién es?
-- Teresa.
-- ¿Qué Teresa?
-- Teresa-lo que quieras, pero ábreme.
-
-Toc, toc.
-- ¿Quién es?
-- Ema.
-- ¿Qué Ema?
-- Ema-ravillo de que no me abras.
-
-Toc, toc.
-- ¿Quién es?
-- Inés.
-- ¿Qué Inés?
-- Inés-perado, ¿verdad?
-
-Toc, toc.
-- ¿Quién es?
-- Rosa.
-- ¿Qué Rosa?
-- Rosa-lía, que vengo a cantar.
-
-Toc, toc.
-- ¿Quién es?
-- Nacho.
-- ¿Qué Nacho?
-- Nacho-colate, que vengo con churros.
-
-Toc, toc.
-- ¿Quién es?
-- Lucas.
-- ¿Qué Lucas?
-- Lucas-a se está quemando, ¡abre!
-
-Toc, toc.
-- ¿Quién es?
-- Marta.
-- ¿Qué Marta?
-- Marta-rde llegas, que se me congelan los pies.
-
-Toc, toc.
-- ¿Quién es?
-- Alba.
-- ¿Qué Alba?
-- Alba-ricoque.
-
-Toc, toc.
-- ¿Quién es?
-- Elena.
-- ¿Qué Elena?
-- Elena-no de la casa de enfrente.
-
-Toc, toc.
-- ¿Quién es?
-- Vaca.
-- ¿Qué vaca?
-- Vaca-ciones, que ya toca.
-
-Toc, toc.
-- ¿Quién es?
-- Interrumpe.
-- ¿Qué interr…
-- ¡Interrumpe!
-
-Toc, toc.
-- ¿Quién es?
-- Dolores.
-- ¿Qué Dolores?
-- Dolores-de cabeza me das si no abres.
-
-Toc, toc.
-- ¿Quién es?
-- Pepe.
-- ¿Qué Pepe?
-- Pepe-rito el gato que no me abres.`;
-
-J.palabras = `¿Cómo se queda un mago después de comer? || Magordito.
-
-¿Cómo se llama un bumerán que no vuelve? || Un palo.
-
-¿Cómo se llama un perro sin patas? || Da igual cómo se llame, no va a venir.
-
-¿Qué hace un mudo bailando? || Una mudanza.
-
-¿Cuál es el café más peligroso del mundo? || El ex-preso.
-
-¿Qué hace una persona con un sobre de kétchup en la oreja? || Escuchar salsa.
-
-¿Por qué el esqueleto no fue a la fiesta? || Porque no tenía cuerpo para ello.
-
-¿Por qué los esqueletos no se pelean? || Porque no tienen agallas.
-
-¿Cuál fue el último animal en subir al arca de Noé? || El del-fin.
-
-¿Qué es un dinosaurio con un diccionario? || Un tesaurio.
-
-¿Qué le dice un ojo a otro? || Entre tú y yo hay algo que huele.
-
-¿Qué le dice la pared al cuadro? || Siempre me tienes colgada.
-
-¿Qué le dice un gusano a un ciempiés? || ¡Qué paciencia, cada mañana poniéndote los zapatos!
-
-¿Qué es una manzana con un gusano dentro? || Una manzana con inquilino.
-
-¿Cómo se llama el primo vegetariano de Bruce Lee? || Broco-Lee.
-
-¿Qué hace un leñador en el gimnasio? || Tablas.
-
-¿Qué le dice una araña a otra? || ¿Quedamos en la web?
-
-¿Qué es un pan en la playa? || Un pan tostado.
-
-¿Cuál es el santo de los que se duermen en el sofá? || San Siesto.
-
-¿Qué hace un pez cuando se aburre? || Nada.
-
-¿Qué le dice el número 3 al número 8? || ¿Cuándo dejas de comer?`;
-
-J.deporte = `- ¿Por qué el futbolista llevaba un lápiz al partido?
-- Para marcar.
-
-- ¿Qué tal el partido?
-- Perdimos 7 a 0.
-- ¡Qué paliza!
-- Pues menos mal que no se presentó el otro equipo completo.
-
-- Míster, ¿por qué no me saca a jugar?
-- Porque no sabes chutar.
-- Pues sáqueme de portero.
-- Tampoco sabes parar.
-- Pues de árbitro.
-- Tampoco ves bien.
-- Entonces de entrenador, que se nota que no hace falta nada.
-
-¿Por qué los jugadores de golf llevan dos pantalones? || Por si hacen un hoyo en uno.
-
-¿Qué le dice una pelota de tenis a otra? || Nos vemos en la red.
-
-- ¿Haces algún deporte?
-- Sí, ajedrez.
-- ¿Y eso es deporte?
-- Pues tú intenta levantarte de la silla después de tres horas.
-
-- ¿Has ido al gimnasio?
-- Sí, he ido a mirar.
-- ¿Y?
-- Muy bonito, volveré a mirar la semana que viene.
-
-- Me he apuntado al gimnasio.
-- ¿Y qué tal?
-- Genial, ya llevo tres meses pagando.
-
-¿Qué es lo más difícil del maratón? || Encontrar aparcamiento cerca de la salida.
-
-- ¿Qué haces con un balón en la cama?
-- Estoy entrenando para dormir de titular.
-
-- ¿Cuál es tu deporte favorito?
-- La siesta.
-- Eso no es deporte.
-- Si lo haces todos los días, sí.
-
-- ¿Por qué corres?
-- Porque el médico me dijo que corriera diez kilómetros al día.
-- ¿Y qué tal?
-- Llevo tres días y ya estoy a treinta kilómetros de casa.
-
-- ¿Qué tal en el gimnasio?
-- He hecho una flexión.
-- Bueno, algo es algo.
-- Sí, me agaché a atarme las zapatillas.
-
-¿Por qué el portero no se va nunca de vacaciones? || Porque no quiere dejar la portería sola.
-
-- Me he comprado unas zapatillas para correr.
-- ¿Y corres más?
-- No, pero ahora me canso con mejor estilo.`;
-
-J.ciencia = `Un neutrón entra en un bar y pide una cerveza.
-- ¿Cuánto es?
-- Para usted, sin carga.
-
-Dos átomos van por la calle. Uno dice:
-- Creo que he perdido un electrón.
-- ¿Estás seguro?
-- Sí, estoy positivo.
-
-¿Qué le dice un número primo a otro? || ¡Qué familia más rara tenemos!
-
-¿Qué es un oso polar? || Un oso rectangular después de hacer un cambio de coordenadas.
-
-¿Qué le dijo π a i? || Sé real.
-Y i le contestó: «Sé racional».
-
-¿Por qué el químico no se fía de los átomos? || Porque lo componen todo.
-
-¿Cómo se despiden los químicos? || Ácido un placer.
-
-¿Qué hace un físico con insomnio? || Cuenta cuántos.
-
-¿Cuál es el animal favorito de los matemáticos? || El pi-tón.
-
-Hay 3 tipos de matemáticos: los que saben contar y los que no.
-
-¿Qué le dice un ángulo de 90 grados a otro? || Yo siempre tengo razón… bueno, soy recto.
-
-¿Por qué las plantas odian las matemáticas? || Porque les sacan raíces.
-
-¿Qué le dice el sodio al cloro? || Eres mi sal-vación.
-
-¿Qué le dice un electrón a un protón? || Deja de ser tan positivo.
-
-- ¿Sabes algún chiste de sodio?
-- Na.
-
-- ¿Tienes algún chiste de química?
-- Sí, pero no creo que reaccionéis.
-
-Un fotón llega a un hotel y el recepcionista le pregunta:
-- ¿Lleva equipaje?
-- No, viajo ligero.
-
-¿Qué es un niño complejo? || Uno con una parte real y otra imaginaria.
-
-¿Qué hace un matemático en el jardín? || Saca raíces cuadradas.
-
-¿Cuál es la fórmula del agua bendita? || H Dios O.
-
-¿Qué le dice el Sol a la Tierra? || Siempre das vueltas a lo mismo.
-
-¿Por qué Plutón está triste? || Porque lo echaron del grupo de planetas.
-
-¿Cómo organiza un astronauta una fiesta? || La planea.
-
-¿Qué hace un químico cuando le duele la cabeza? || Busca la solución.`;
-
-J.situaciones = `- Manolo, ¿por qué llevas un solo calcetín?
-- Porque esta mañana he mirado el pronóstico y decía que hoy había un 50% de probabilidad de frío.
-
-- Oye, ¿tú sabes qué hora es?
-- Sí.
-- Gracias.
-
-- ¿Qué haces?
-- Nada.
-- ¿Y eso no lo hiciste ayer?
-- Sí, pero no lo terminé.
-
-Un hombre entra en una tienda de animales:
+J.animales = `[3] Un hombre tiene un loro que no para de decir palabrotas. Harto, lo mete en el congelador. A los cinco minutos lo saca. El loro, tiritando:
+- Prometo no volver a decir un taco en mi vida. Pero, por curiosidad… ¿qué hizo el pollo?
+
+[3] Un hombre entra en un bar con su perro:
+- Apuesto cien euros a que mi perro habla.
+- Venga, a ver.
+- ¿Qué hay encima de una casa?
+- ¡Techo!
+- ¿Cómo es una lija?
+- ¡Áspera!
+- ¿Quién es el mejor futbolista de la historia?
+- ¡Maradona!
+El camarero los echa a los dos a la calle. Ya fuera, el perro mira a su dueño:
+- ¿Debería haber dicho Messi?
+
+[3] Un hombre ve un cartel: «Se vende perro que habla. 10 euros». Entra y el perro le cuenta que trabajó para la CIA, que salvó a un presidente y que tiene tres medallas.
+- ¡Es increíble! ¿Y por qué lo vende tan barato?
+- Porque es un mentiroso. No ha hecho nada de eso.
+
+[3] Un hombre entra en una tienda de animales:
 - Quiero un loro que hable.
-- Este habla cinco idiomas.
+- Este habla cinco idiomas: 500 euros.
 - ¿Y ese de al lado?
-- Ese cuesta el doble.
+- 1.000 euros.
 - ¿Y qué sabe hacer?
-- Nada, pero los otros le llaman jefe.
+- Nada. Pero los otros le llaman jefe.
 
-- Pepe, ¿tú duermes bien?
-- Como un bebé.
-- ¿Ah, sí?
-- Sí: me despierto cada dos horas llorando.
-
-En la consulta del veterinario:
-- Mi perro se cree que es un gato.
-- ¿Desde cuándo?
-- Desde que se subió al tejado. Ahora no sabe bajar.
-
-- ¿Sabes que tengo un perro que juega al ajedrez?
-- ¡Qué listo!
-- No tanto, le gano tres de cada cinco.
-
-- He leído que la mayoría de los accidentes ocurren en casa.
-- ¿Y qué vas a hacer?
-- Mudarme.
-
-Un ladrón entra en una casa de noche. Oye una voz:
+[3] Un ladrón entra en una casa de noche. En la oscuridad oye una voz:
 - Jesús te está mirando.
-Se asusta, mira y ve un loro.
-- ¿Cómo te llamas, pajarito?
+Se asusta, enciende la linterna y ve que es un loro.
+- ¿Y tú cómo te llamas, pajarito?
 - Moisés.
 - ¿Y quién le pone Moisés a un loro?
-- El mismo que le pone Jesús a un rottweiler.
+- El mismo que le pone Jesús al rottweiler.
 
-- Manolo, ¿qué haces con esa escalera?
-- Me voy al instituto.
-- ¿Y para qué la escalera?
-- Porque dicen que es el instituto superior.
+[3] Un elefante, una jirafa y un ciempiés se quedan sin hielo para la fiesta. Mandan al ciempiés a comprar. Pasa media hora y no vuelve. Abren la puerta y está ahí sentado:
+- ¡Un momento, que me estoy poniendo los zapatos!
 
-- Disculpe, ¿por dónde se va a la estación?
-- Por ahí todo recto.
-- ¿Y a pie se tarda mucho?
-- No, en el mismo tiempo que andando.
+[3] Dos vacas en un prado.
+- Oye, ¿te has enterado de lo de las vacas locas?
+- Sí, pero a mí qué. Yo soy un helicóptero.
 
-- ¿Por qué tienes el móvil en el congelador?
-- Para tener la batería fresquita.
+[3] Dos peces en un tanque. Uno le dice al otro:
+- ¿Tú sabes conducir esto?
 
-- Te noto distinto.
-- He dejado de fumar.
-- ¿Y cómo lo has conseguido?
-- Fácil: lo dejo cada lunes.
+[3] - Tengo un perro que juega al ajedrez.
+- ¡Qué listo!
+- Tampoco tanto. Le gano tres partidas de cada cinco.
 
-- ¿Has visto mi abrigo?
-- ¿El negro?
-- No, el que me compré.
+[2] Un caracol atropella a una tortuga. Cuando llega la policía, el caracol dice:
+- No sé, agente. Fue todo muy rápido.
 
-- Pepe, ¿tú crees en el destino?
-- Sí.
-- ¿Y a dónde vas?
-- Al destino, a ver si me lo encuentro.
+[2] Dos hormigas ven pasar un elefante.
+- ¡Mira, un elefante!
+- Calla, haz como que no lo has visto. Es mi ex.
 
-- ¿Tú eres supersticioso?
-- No, eso da mala suerte.
+[2] Un pez joven se cruza con uno viejo.
+- Buenos días, chaval. ¿Qué tal está el agua?
+El joven sigue nadando y le pregunta a un amigo:
+- ¿Qué demonios es el agua?`;
 
-- Paco, ¿qué haces leyendo un libro de antigravedad?
-- Es que no puedo dejarlo.
+J.jaimito = `[3] - Jaimito, conjuga el verbo nadar.
+- Yo nado, tú nadas, él nada…
+- ¿Y en plural?
+- Nosotros buceamos.
 
-- Oiga, su perro ha mordido a mi suegra.
-- Pues lo siento mucho.
-- ¿Me lo vende?
+[3] - Jaimito, dime dos pronombres.
+- ¿Quién, yo?
+- Muy bien.
 
-- Mi mujer dice que soy un indeciso.
-- ¿Y tú qué opinas?
-- Pues no sé, puede que sí y puede que no.
+[3] - Jaimito, ¿por qué llegas tarde?
+- Por la señal de tráfico, profe.
+- ¿Qué señal?
+- Una que pone «Colegio. Despacio».
 
-- ¿Por qué hablas solo?
-- Porque me gusta hablar con gente inteligente.
+[3] - Niños, ¿qué es más importante, el sol o la luna?
+- La luna, profe.
+- ¿Por qué, Jaimito?
+- Porque alumbra de noche, que es cuando hace falta. El sol sale de día, cuando ya hay luz.
 
-- ¿Me prestas cien euros?
+[3] - Jaimito, ¿quién descubrió América?
+- Yo no he sido, profe.
+
+[3] - Profe, ¿usted castigaría a alguien por algo que no ha hecho?
+- Claro que no.
+- Pues no he hecho los deberes.
+
+[3] - Mamá, ¡he sacado un diez!
+- ¡Qué alegría! ¿En qué?
+- Un cuatro en mates y un seis en lengua.
+
+[3] La profesora:
+- Para mañana leed el capítulo 25 del libro de ciencias.
+Al día siguiente:
+- ¿Quién lo ha leído?
+Todos levantan la mano.
+- Muy bien. El libro tiene 24 capítulos. Hoy vamos a hablar de la mentira.
+
+[3] - Jaimito, si te doy diez euros y tu padre te da otros diez, ¿cuánto tienes?
+- Diez.
+- ¡No sabes sumar!
+- Y usted no conoce a mi padre.
+
+[3] - Mamá, en el colegio me llaman despistado.
+- Jaimito, tú vives en la casa de enfrente.
+
+[3] - Jaimito, ¿cómo se llama alguien que sigue hablando aunque nadie le escucha?
+- Profesor.
+
+[3] - Jaimito, ¿por qué has copiado del examen de Pepito?
+- No he copiado, profe. Solo comprobaba que él lo tuviera bien.
+
+[2] - Jaimito, ¿qué es un volcán?
+- Una montaña con hipo.
+
+[2] - Jaimito, ¿cuánto es dos más dos?
+- Cuatro.
+- Muy bien.
+- ¿Muy bien? ¡Perfecto, diría yo!
+
+[2] - Jaimito, si tienes cinco caramelos y te comes dos, ¿cuántos te quedan?
+- Cinco, profe. Yo no me los habría comido.
+
+[2] - Jaimito, ¿dónde está el Mar Muerto?
+- No sé, profe. Ni sabía que estaba enfermo.`;
+
+J.cortos = `[3] ¿Qué le dice una impresora a otra? || ¿Esa hoja es tuya o es impresión mía?
+
+[3] Van dos ciegos y le dice uno al otro:
+- Ojalá llueva.
+- Ojalá yo también.
+
+[3] ¿Cómo se llama un perro sin patas? || Da igual cómo se llame. No va a venir.
+
+[3] ¿Qué hace un mudo bailando? || Una mudanza.
+
+[3] - ¿Tú eres supersticioso?
+- No, que eso da mala suerte.
+
+[3] - Mi hermano va en bicicleta desde los cuatro años.
+- Vaya, pues ya estará lejos.
+
+[3] Mi abuela empezó a andar cinco kilómetros al día a los sesenta. Ahora tiene noventa y no sabemos dónde está.
+
+[3] Fui a comprar ropa de camuflaje y no la encontré.
+
+[3] Mi dieta va genial: ya he perdido tres días.
+
+[3] - ¿Me prestas cien euros?
 - Solo llevo ochenta.
 - Pues dame ochenta y me debes veinte.
 
-- Dime algo con mucho sentido.
-- Algo con mucho sentido.
+[3] Dicen que el dinero no da la felicidad. Ya, pero prefiero llorar en un Ferrari.
 
-- Disculpe, ¿tiene hora?
-- No, señor, ya he comido.
+[3] Estoy leyendo un libro de terror: se llama «Mi cuenta corriente».
 
-- ¿Qué tal tu nueva dieta?
-- Genial, ya he perdido tres días.
+[3] Antes era muy indeciso. Ahora ya no estoy seguro.
 
-Dos amigos se encuentran:
-- ¡Cuánto tiempo! ¿Cómo estás?
-- Bien, ¿y tú?
-- Bien también. Bueno, me voy, que tengo prisa.
-- Hasta luego.
-Uno de ellos piensa: «¿Y este quién era?».`;
+[3] - ¿Por qué hablas solo?
+- Porque me gusta hablar con gente inteligente.
+
+[3] - ¿Qué haces?
+- Nada.
+- ¿Eso no lo hiciste ayer?
+- Sí, pero no lo terminé.
+
+[3] Me gustaría ser más optimista, pero no creo que me salga.
+
+[3] Entra un hombre en una tienda:
+- ¿Tienen algo para la calvicie?
+- Sí, respeto.
+
+[2] Van dos y se cae el del medio.
+
+[2] ¿Qué le dice un techo a otro? || Techo de menos.
+
+[2] ¿Qué le dice el 0 al 8? || Bonito cinturón.
+
+[2] ¿Cuál es el café más peligroso del mundo? || El ex-preso.
+
+[2] En el mundo hay 10 tipos de personas: las que saben binario y las que no.
+
+[2] - ¿Tú sabes qué hora es?
+- Sí.
+- Gracias.
+
+[2] No soy vago. Estoy en modo ahorro de energía.
+
+[2] Mi médico me ha dicho que haga ejercicio. Ahora doy dos vueltas al sofá antes de sentarme.`;
