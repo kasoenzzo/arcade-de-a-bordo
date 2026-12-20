@@ -64,30 +64,71 @@ G.word={name:'Palabra',d:'Adivina la palabra secreta en seis intentos',p:'1',ac:
 /* ===== Ahorcado ===== */
 const WL=('AEROPUERTO MALETA PASAPORTE VENTANILLA AZAFATA PILOTO EQUIPAJE TURBULENCIA ATERRIZAJE DESPEGUE ALMOHADA AURICULARES PALACIO MONTAÑA BIBLIOTECA MARIPOSA ELEFANTE CHOCOLATE GUITARRA ORDENADOR TELEFONO CAMISETA PARAGUAS BICICLETA ESTRELLA CALENDARIO VACACIONES RESTAURANTE CARRETERA PRIMAVERA INVIERNO HAMBURGUESA ZANAHORIA CEREZA SANDIA PIMIENTA TORTILLA PAELLA FUTBOL BALONCESTO PELICULA CANCION FOTOGRAFIA CASTILLO OCEANO VOLCAN DESIERTO JIRAFA COCODRILO PINGUINO CANGURO TIBURON DELFIN MURCIELAGO ARDILLA COREA KIMCHI PALILLOS MERCADO TEMPLO').split(' ').concat(W5).map(norm);
 G.hang={name:'Ahorcado',d:'Adivina la palabra antes de completar el dibujo',p:'1–2',ac:'red',cat:'mente',
-  help:'Elige letras. Cada fallo dibuja una parte; con seis fallos se acaba. En modo dos jugadores, uno escribe la palabra secreta sin que el otro mire.',
-  rec:()=>{const n=store.get('hgwins',0);return n?n+' acertadas':''},
+  help:'Elige letras con el teclado. Cada fallo dibuja una parte y con seis se acaba. La pista descubre una letra pero cuesta un fallo. A dos: por turnos, uno escribe la palabra en el teclado de la pantalla, pasa el móvil y el otro la adivina. Gana el punto quien acierta o, si no la adivina, quien la puso.',
+  rec:()=>{const n=store.get('hgbest',0);return n?'Mejor racha '+n:''},
   mount(el){
-  let mode=store.get('hgmode','1p'),word,got,bad,done,wins=store.get('hgwins',0);
-  const parts=['<circle cx="84" cy="40" r="10"/>','<line x1="84" y1="50" x2="84" y2="86"/>','<line x1="84" y1="60" x2="70" y2="74"/>','<line x1="84" y1="60" x2="98" y2="74"/>','<line x1="84" y1="86" x2="72" y2="106"/>','<line x1="84" y1="86" x2="96" y2="106"/>'];
-  el.innerHTML=head('',chip('hw','Acertadas',wins))+seg('mode',[['1p','Palabra al azar'],['2p','Uno elige, otro adivina']],mode)+`<div id="setup"></div>
-    <div class="shell"><div class="hang"><svg viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" id="hs"></svg><div class="slots" id="sl"></div></div></div>
-    <div class="status" id="st" aria-live="polite"></div><div class="kb" id="kb"></div><div class="bar"><button class="btn pri" id="nw">Otra palabra</button></div>`;
-  const start=w=>{word=w;got=new Set();bad=new Set();done=false;$(el,'#setup').innerHTML='';draw()};
-  const ask=()=>{word='';done=true;$(el,'#setup').innerHTML=`<form class="in2" id="f"><input id="sw" type="password" autocomplete="off" autocapitalize="characters" placeholder="Palabra secreta (sin que mire)" aria-label="Palabra secreta"><button class="btn pri" style="flex:none">Empezar</button></form>`;
-    $(el,'#f').onsubmit=e=>{e.preventDefault();const w=norm($(el,'#sw').value.trim()).replace(/[^A-ZÑ]/g,'');if(w.length<2){$(el,'#st').textContent='Escribe una palabra de al menos 2 letras';return}start(w)};draw()};
-  const fresh=()=>mode==='2p'?ask():start(WL[Math.random()*WL.length|0]);
-  const draw=()=>{const L=[...word],miss=bad.size,won=word&&L.every(c=>got.has(c)),lost=miss>=6;
-    $(el,'#hs').innerHTML='<line x1="10" y1="132" x2="70" y2="132"/><line x1="30" y1="132" x2="30" y2="10"/><line x1="30" y1="10" x2="84" y2="10"/><line x1="84" y1="10" x2="84" y2="30"/>'+parts.slice(0,miss).map(p=>p.replace('/>',' stroke="var(--red)"/>')).join('');
-    $(el,'#sl').innerHTML=word?L.map(c=>`<span>${got.has(c)||lost?c:''}</span>`).join(''):'<span style="border:0">…</span>';
-    $(el,'#kb').innerHTML=word?['ABCDEFGHIJ','KLMNÑOPQR','STUVWXYZ'].map(r=>`<div>${[...r].map(k=>`<button data-k="${k}" class="${got.has(k)?'ok':bad.has(k)?'no':''}" ${got.has(k)||bad.has(k)||done?'disabled':''}>${k}</button>`).join('')}</div>`).join(''):'';
-    $(el,'#hw').textContent=wins;
-    $(el,'#st').textContent=!word?'':won?'¡Acertada!':lost?`Era ${word}`:`Fallos: ${miss} de 6`};
-  const guess=k=>{if(done||!word||got.has(k)||bad.has(k))return;const hitk=[...word].includes(k);(hitk?got:bad).add(k);hitk?sfx.good():sfx.bad();
-    const L=[...word];if(L.every(c=>got.has(c))){done=true;wins++;store.set('hgwins',wins);win('¡Palabra acertada!')}else if(bad.size>=6){done=true;sfx.lose()}draw()};
-  $(el,'#kb').onclick=e=>{const b=e.target.closest('button');if(b)guess(b.dataset.k)};
+  const CAT={viajes:['Viajes','AEROPUERTO MALETA PASAPORTE VENTANILLA AZAFATA PILOTO EQUIPAJE TURBULENCIA ATERRIZAJE DESPEGUE ALMOHADA AURICULARES BILLETE ESCALA TERMINAL EMBARQUE CINTURÓN ASIENTO PASILLO HOTEL MOCHILA BRÚJULA EXCURSIÓN CRUCERO ADUANA MAPA|TARJETA DE EMBARQUE|CONTROL DE SEGURIDAD|EQUIPAJE DE MANO'],
+    comida:['Comida','CHOCOLATE HAMBURGUESA ZANAHORIA CEREZA SANDÍA PIMIENTA TORTILLA PAELLA KIMCHI CROQUETA GAZPACHO ALBÓNDIGA MANDARINA BERENJENA CALABACÍN ESPAGUETIS MERMELADA YOGUR ACEITUNA MAGDALENA PIMIENTO BOCADILLO CHURROS ENSALADA LENTEJAS QUESO JAMÓN MELOCOTÓN PIÑA|ARROZ CON LECHE|TORTILLA DE PATATAS'],
+    animales:['Animales','MARIPOSA ELEFANTE JIRAFA COCODRILO PINGÜINO CANGURO TIBURÓN DELFÍN MURCIÉLAGO ARDILLA HIPOPÓTAMO RINOCERONTE CAMALEÓN LECHUZA FLAMENCO MEDUSA PULPO TORTUGA ERIZO CEBRA GORILA LIBÉLULA SALAMANDRA ÁGUILA CANARIO HORMIGA BALLENA NUTRIA|CABALLITO DE MAR|OSO PANDA'],
+    lugares:['Lugares','BIBLIOTECA MONTAÑA PALACIO CASTILLO OCÉANO VOLCÁN DESIERTO MERCADO TEMPLO RESTAURANTE CARRETERA CATEDRAL FARO PLAYA ISLA CASCADA MUSEO ESTADIO HOSPITAL PANADERÍA ACUARIO ZOOLÓGICO RASCACIELOS PUERTO SELVA GLACIAR CUEVA|PLAZA MAYOR|ESTACIÓN DE TREN|PARQUE DE ATRACCIONES'],
+    mundo:['Países y ciudades','COREA SEÚL JAPÓN MADRID BARCELONA ARGENTINA MÉXICO PORTUGAL ITALIA FRANCIA ALEMANIA AUSTRALIA CANADÁ MARRUECOS EGIPTO ISLANDIA NORUEGA TAILANDIA VIETNAM BRASIL CHILE PERÚ COLOMBIA LONDRES PARÍS ROMA TOKIO BUSAN LISBOA|NUEVA YORK'],
+    cosas:['Cosas','GUITARRA ORDENADOR TELÉFONO CAMISETA PARAGUAS BICICLETA CALENDARIO PELÍCULA CANCIÓN FOTOGRAFÍA LINTERNA TIJERAS ESPEJO CUADERNO BOLÍGRAFO RELOJ PATINETE NEVERA LAVADORA TOSTADORA SACACORCHOS PRISMÁTICOS CHUBASQUERO CREMALLERA PAJARITA CARGADOR ALFOMBRA|CEPILLO DE DIENTES|GAFAS DE SOL']};
+  const words=k=>{const[a,...multi]=CAT[k][1].split('|');return a.split(' ').concat(multi)};
+  const HINTS=['Cosa','Animal','Lugar','Comida','Persona','Película o serie','Otro'];
+  const ROWS=['QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'];
+  const isL=ch=>/[A-ZÑ]/.test(norm(ch));
+  let mode=store.get('hgmode','1p'),cat=store.get('hgcat','all'),st=null,ph='play',draft='',draftHint=0,peek=false;
+  let sc=store.get('hg2',{p:[0,0],setter:0});
+  const PARTS=['<circle cx="112" cy="48" r="12"/>','<path d="M112 60v36"/>','<path d="M112 70l-16 14"/>','<path d="M112 70l16 14"/>','<path d="M112 96l-13 22"/>','<path d="M112 96l13 22"/>'];
+  el.innerHTML=`<div class="head"><div class="stat" id="hs"></div></div>${seg('mode',[['1p','Solo'],['2p','Dos jugadores']],mode)}<div id="hx"></div>`;
+  const hx=$(el,'#hx');
+  const stats=()=>{$(el,'#hs').innerHTML=mode==='1p'?chip('h1','Racha',store.get('hgstreak',0))+chip('h2','Mejor racha',store.get('hgbest',0))+chip('h3','Acertadas',store.get('hgwins',0))
+    :`<div class="chip${sc.setter===1&&ph!=='setup'?' hgon':''}"><b>${sc.p[0]}</b><span>Jugador 1</span></div><div class="chip${sc.setter===0&&ph!=='setup'?' hgon':''}"><b>${sc.p[1]}</b><span>Jugador 2</span></div>`};
+  const kbHTML=(extra)=>`<div class="kb hgk" id="kb">${ROWS.map((r,i)=>`<div>${i===2&&extra?`<button class="wide" data-k="SP">Espacio</button>`:''}${[...r].map(k=>{const s=st&&ph==='play'?(st.got.has(k)?'hk-ok':st.bad.has(k)?'hk-no':''):'';return `<button data-k="${k}" class="${s}" ${s?'disabled':''}>${k}</button>`}).join('')}${i===2&&extra?`<button class="wide" data-k="DEL" aria-label="Borrar">⌫</button>`:''}</div>`).join('')}</div>`;
+  const tiles=(w,show)=>w.split(' ').map(word=>`<span class="hw">${[...word].map(ch=>isL(ch)?`<i class="${show(ch)?'on':''}">${show(ch)?ch:''}</i>`:`<i class="sy">${ch}</i>`).join('')}</span>`).join('');
+  const svg=(n,lost,won)=>`<svg viewBox="0 0 160 150" class="hgsvg${lost?' lost':''}${won?' won':''}" aria-hidden="true"><g class="gal"><path d="M14 140h86M34 140V10h78v20M34 36l24-26"/></g><g class="man">${PARTS.slice(0,n).map((p,i)=>p.replace('/>',` class="pt${i===n-1&&!won&&!lost?' new':''}"/>`)).join('')}${lost?'<path class="eye" d="M106 44l4 4M110 44l-4 4M114 44l4 4M118 44l-4 4"/>':''}${won&&n?'<path class="eye" d="M106 52q6 5 12 0"/>':''}</g></svg>`;
+  /* ---- partida ---- */
+  const newWord=()=>{let k=cat;if(k==='all'){const ks=Object.keys(CAT);k=ks[Math.random()*ks.length|0]}const L=words(k),recent=store.get('hgrecent',[]);let w,t=0;do{w=L[Math.random()*L.length|0];t++}while(recent.includes(w)&&t<30);
+    store.set('hgrecent',[w,...recent].slice(0,40));return{w,label:CAT[k][0]}};
+  const begin=(w,label)=>{st={w,label,got:new Set(),bad:new Set(),hint:false,done:false};ph='play';render()};
+  const fresh=()=>{if(mode==='1p'){const{w,label}=newWord();begin(w,label)}else{ph='setup';draft='';draftHint=0;peek=false;render()}};
+  const need=()=>new Set([...norm(st.w)].filter(c=>/[A-ZÑ]/.test(c)));
+  const show=ch=>st.got.has(norm(ch))||st.done;
+  const guess=k=>{if(ph!=='play'||st.done||st.got.has(k)||st.bad.has(k))return;const hit=need().has(k);(hit?st.got:st.bad).add(k);hit?sfx.good():(sfx.bad(),A.buzz(30));check();render()};
+  const check=()=>{const won=[...need()].every(c=>st.got.has(c)),lost=st.bad.size>=6;if(!won&&!lost)return;st.done=true;st.won=won;
+    if(mode==='1p'){if(won){const s=store.get('hgstreak',0)+1;store.set('hgstreak',s);store.set('hgwins',store.get('hgwins',0)+1);const nb=s>store.get('hgbest',0);if(nb)store.set('hgbest',s);win(nb&&s>1?`¡Récord de racha: ${s}!`:'¡Acertada!')}else{store.set('hgstreak',0);sfx.lose()}}
+    else{const g=1-sc.setter;sc.p[won?g:sc.setter]++;store.set('hg2',sc);if(won)win(`¡Punto para Jugador ${g+1}!`);else{sfx.lose();toast(`Punto para Jugador ${sc.setter+1}`)}}};
+  const hint=()=>{if(ph!=='play'||st.done||st.hint||st.bad.size>=5)return;const left=[...need()].filter(c=>!st.got.has(c));if(!left.length)return;st.hint=true;st.got.add(left[Math.random()*left.length|0]);st.bad.add('·');sfx.pop();check();render()};
+  /* ---- pantallas ---- */
+  const render=()=>{stats();
+    if(ph==='setup'){const g=1-sc.setter;
+      hx.innerHTML=`<div class="hgset"><div class="hgwho"><b>Jugador ${sc.setter+1}</b>, escribe la palabra secreta</div><p class="hgsub">Que Jugador ${g+1} no mire la pantalla</p>
+        <div class="hgdraft${draft?'':' empty'}" id="dr">${draft?tiles(draft,()=>peek):'Escribe con el teclado de abajo'}<button class="eye2" id="pk" aria-label="${peek?'Ocultar':'Mostrar'} la palabra">${peek?'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/></svg>'}</button></div>
+        <div class="hgcats">${HINTS.map((h,i)=>`<button data-h="${i}" class="${i===draftHint?'on':''}">${h}</button>`).join('')}</div>
+        ${kbHTML(true)}<div class="bar"><button class="btn pri" id="ok" ${[...draft].filter(isL).length<2?'disabled':''}>Listo, pasar el móvil</button></div></div>`;return}
+    if(ph==='cover'){const g=1-sc.setter;hx.innerHTML=`<div class="hgcover"><div class="hgph"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><b>Pasa el móvil a Jugador ${g+1}</b><p>La palabra está guardada. Pista: <em>${HINTS[draftHint]}</em></p><button class="btn pri" id="rd">Soy Jugador ${g+1}, ¡a jugar!</button></div>`;return}
+    const n=Math.min(6,st.bad.size),lost=st.done&&!st.won;
+    hx.innerHTML=`${mode==='1p'?`<div class="hgcats sc">${[['all','Todas'],...Object.entries(CAT).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button data-c="${k}" class="${cat===k?'on':''}">${l}</button>`).join('')}</div>`:''}
+      <div class="hgcard${lost?' lost':''}${st.done&&st.won?' won':''}">${svg(n,lost,st.done&&st.won)}<div class="hginfo"><small>${mode==='1p'?st.label:'Pista: '+st.label}</small><div class="lives">${Array.from({length:6},(_,i)=>`<i class="${i<6-n?'on':''}"></i>`).join('')}</div><b>${st.done?(st.won?'¡Acertada!':'¡Ahorcado!'):`${6-n} ${6-n===1?'vida':'vidas'}`}</b></div></div>
+      <div class="hgword${st.done?(st.won?' won':' lost'):''}">${tiles(st.w,show)}</div>
+      ${st.done?`<div class="bar"><button class="btn pri" id="nx">${mode==='1p'?'Otra palabra':`Siguiente ronda: escribe Jugador ${2-sc.setter}`}</button></div>`
+      :`${kbHTML(false)}<div class="bar"><button class="btn" id="ht" ${st.hint||st.bad.size>=5?'disabled':''}>Pista (−1 vida)</button>${mode==='1p'?'<button class="btn" id="sk">Saltar</button>':''}</div>`}`};
+  hx.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.c){cat=b.dataset.c;store.set('hgcat',cat);sfx.tap();if(!st||st.done||!st.got.size&&!st.bad.size)fresh();else{render();toast('La próxima palabra será de esta categoría')}return}
+    if(b.dataset.h){draftHint=+b.dataset.h;sfx.tap();render();return}
+    if(b.id==='pk'){peek=!peek;render();return}
+    if(b.id==='ok'){draft=draft.trim().replace(/\s+/g,' ');if([...draft].filter(isL).length<2)return;ph='cover';sfx.pop();render();return}
+    if(b.id==='rd'){begin(draft,HINTS[draftHint]);sfx.whoosh&&sfx.whoosh();return}
+    if(b.id==='nx'){if(mode==='2p'){sc.setter=1-sc.setter;store.set('hg2',sc)}fresh();return}
+    if(b.id==='ht'){hint();return}
+    if(b.id==='sk'){store.set('hgstreak',0);st.done=true;st.won=false;sfx.lose();render();return}
+    const k=b.dataset.k;if(!k)return;
+    if(ph==='setup'){if(k==='DEL')draft=draft.slice(0,-1);else if(k==='SP'){if(draft&&!draft.endsWith(' ')&&draft.length<24)draft+=' '}else if(draft.length<24)draft+=k;sfx.tap();render();return}
+    guess(k)};
   $(el,'[data-seg=mode]').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;store.set('hgmode',mode);segOn(el,'mode',mode);fresh()};
-  $(el,'#nw').onclick=fresh;
-  A.keyH=e=>{if(e.target.tagName==='INPUT')return;const k=norm(e.key);if(/^[A-ZÑ]$/.test(k))guess(k)};
+  A.keyH=e=>{const k=e.key==='Backspace'?'DEL':e.key===' '?'SP':e.key==='Enter'?'ENT':norm(e.key);
+    if(ph==='setup'){if(k==='ENT'){const ok=$(el,'#ok');if(ok&&!ok.disabled)ok.click();return}if(k==='DEL'||k==='SP'||/^[A-ZÑ]$/.test(k)){e.preventDefault();const b=document.createElement('button');b.dataset.k=k;hx.appendChild(b);b.click();b.remove()}return}
+    if(ph==='play'&&/^[A-ZÑ]$/.test(k))guess(k)};
   fresh()}};
 
 /* ===== Puzle deslizante ===== */

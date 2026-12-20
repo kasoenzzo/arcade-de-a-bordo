@@ -1,88 +1,8 @@
 /* Estrategia y juegos cara a cara */
-/* ---- Motor de ajedrez (reglas completas salvo tablas por repetición y 50 movimientos) ---- */
-window.CHESS=(()=>{
-const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]];
-const isW=p=>p!==''&&p===p.toUpperCase(),col=p=>p?(isW(p)?'w':'b'):null,on=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
-const init=()=>{const b=Array(64).fill(''),bk='rnbqkbnr';for(let c=0;c<8;c++){b[c]=bk[c];b[8+c]='p';b[48+c]='P';b[56+c]=bk[c].toUpperCase()}return{b,t:'w',cr:{K:1,Q:1,k:1,q:1},ep:-1}};
-const attacked=(b,sq,by)=>{const r=sq>>3,c=sq&7,w=by==='w',pr=w?r+1:r-1;
-  for(const dc of[-1,1])if(on(pr,c+dc)&&b[pr*8+c+dc]===(w?'P':'p'))return true;
-  for(const[dr,dc]of KN)if(on(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(w?'N':'n'))return true;
-  for(const[dr,dc]of KG)if(on(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===(w?'K':'k'))return true;
-  for(const[D,a,q]of[[BD,'B','Q'],[RD,'R','Q']])for(const[dr,dc]of D){let rr=r+dr,cc=c+dc;while(on(rr,cc)){const p=b[rr*8+cc];if(p){if(p===(w?a:a.toLowerCase())||p===(w?q:q.toLowerCase()))return true;break}rr+=dr;cc+=dc}}
-  return false};
-const kingSq=(b,t)=>b.indexOf(t==='w'?'K':'k');
-const inCheck=s=>attacked(s.b,kingSq(s.b,s.t),s.t==='w'?'b':'w');
-const pseudo=s=>{const{b,t}=s,o=t==='w'?'b':'w',M=[];
-  for(let i=0;i<64;i++){const p=b[i];if(!p||col(p)!==t)continue;const u=p.toUpperCase(),r=i>>3,c=i&7;
-    const add=(j,x)=>M.push(Object.assign({f:i,t:j},x));
-    if(u==='P'){const d=t==='w'?-1:1,st=t==='w'?6:1,last=t==='w'?0:7,r1=r+d;
-      if(on(r1,c)&&!b[r1*8+c]){add(r1*8+c,r1===last?{pr:'Q'}:{});if(r===st&&!b[(r+2*d)*8+c])add((r+2*d)*8+c)}
-      for(const dc of[-1,1]){if(!on(r1,c+dc))continue;const j=r1*8+c+dc;if(b[j]&&col(b[j])===o)add(j,r1===last?{pr:'Q'}:{});else if(j===s.ep)add(j,{ep:1})}}
-    else if(u==='N'||u==='K'){for(const[dr,dc]of u==='N'?KN:KG){const rr=r+dr,cc=c+dc;if(!on(rr,cc))continue;const j=rr*8+cc;if(!b[j]||col(b[j])===o)add(j)}
-      if(u==='K'){const cr=s.cr;
-        if(t==='w'&&i===60&&!attacked(b,60,'b')){if(cr.K&&!b[61]&&!b[62]&&b[63]==='R'&&!attacked(b,61,'b')&&!attacked(b,62,'b'))add(62);if(cr.Q&&!b[59]&&!b[58]&&!b[57]&&b[56]==='R'&&!attacked(b,59,'b')&&!attacked(b,58,'b'))add(58)}
-        if(t==='b'&&i===4&&!attacked(b,4,'w')){if(cr.k&&!b[5]&&!b[6]&&b[7]==='r'&&!attacked(b,5,'w')&&!attacked(b,6,'w'))add(6);if(cr.q&&!b[3]&&!b[2]&&!b[1]&&b[0]==='r'&&!attacked(b,3,'w')&&!attacked(b,2,'w'))add(2)}}}
-    else{const D=u==='B'?BD:u==='R'?RD:BD.concat(RD);for(const[dr,dc]of D){let rr=r+dr,cc=c+dc;while(on(rr,cc)){const j=rr*8+cc;if(b[j]){if(col(b[j])===o)add(j);break}add(j);rr+=dr;cc+=dc}}}}
-  return M};
-const make=(s,m)=>{const b=s.b.slice(),p=b[m.f],u=p.toUpperCase(),cr=Object.assign({},s.cr);
-  b[m.t]=m.pr?(s.t==='w'?m.pr:m.pr.toLowerCase()):p;b[m.f]='';if(m.ep)b[(m.f>>3)*8+(m.t&7)]='';
-  if(u==='K'&&Math.abs(m.t-m.f)===2){const R={62:[63,61],58:[56,59],6:[7,5],2:[0,3]}[m.t];b[R[1]]=b[R[0]];b[R[0]]=''}
-  if(p==='K'){cr.K=cr.Q=0}if(p==='k'){cr.k=cr.q=0}
-  for(const x of[m.f,m.t]){if(x===63)cr.K=0;if(x===56)cr.Q=0;if(x===7)cr.k=0;if(x===0)cr.q=0}
-  return{b,t:s.t==='w'?'b':'w',cr,ep:u==='P'&&Math.abs(m.t-m.f)===16?(m.f+m.t)/2:-1}};
-const legal=s=>pseudo(s).filter(m=>{const n=make(s,m);return !attacked(n.b,kingSq(n.b,s.t),n.t)});
-const V={P:100,N:320,B:330,R:500,Q:900,K:0};
-const evalW=b=>{let e=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const u=p.toUpperCase(),w=isW(p),r=i>>3,c=i&7,cd=Math.abs(3.5-r)+Math.abs(3.5-c);
-    let v=V[u];if(u==='P')v+=(w?6-r:r-1)*9+((c===3||c===4)?8:0);else if(u==='N')v-=cd*9;else if(u==='B')v-=cd*4;else if(u==='Q')v-=cd*2;else if(u==='K')v+=(w?r===7:r===0)?12:-8;
-    e+=w?v:-v}return e};
-const search=(s,d,a,bt,ply)=>{const ms=legal(s);if(!ms.length)return inCheck(s)?-100000+ply:0;if(d===0){const e=evalW(s.b);return s.t==='w'?e:-e}
-  ms.sort((x,y)=>(s.b[y.t]?V[s.b[y.t].toUpperCase()]:0)-(s.b[x.t]?V[s.b[x.t].toUpperCase()]:0));
-  for(const m of ms){const v=-search(make(s,m),d-1,-bt,-a,ply+1);if(v>a)a=v;if(a>=bt)break}return a};
-const best=(s,d,noise)=>{const ms=legal(s);let bm=null,bv=-1e9;for(const m of ms){const v=-search(make(s,m),d-1,-1e9,1e9,1)+Math.random()*(noise||4);if(v>bv){bv=v;bm=m}}return bm};
-const perft=(s,d)=>{if(!d)return 1;let n=0;for(const m of legal(s))n+=perft(make(s,m),d-1);return n};
-return{init,legal,make,inCheck,best,perft,col}})();
-
 (()=>{
 if(!window.ARC)return;
 const A=ARC,{store,shuf,clamp,$,seg,segOn,chip,head,MODE,col,stage,sfx,win,toast,G}=A;
 const result=(mode,human,msg)=>{if(mode==='cpu'&&!human){sfx.lose();toast(msg)}else win(msg)};
-
-/* ===== Ajedrez ===== */
-G.chess={name:'Ajedrez',d:'Contra la máquina en tres niveles o a dos',p:'1–2',ac:'sun',cat:'estrategia',
-  help:'Toca una pieza para ver sus movimientos y toca la casilla de destino. Incluye enroque y captura al paso; los peones coronan en dama. Contra la máquina juegas con blancas.',
-  rec:()=>{const n=store.get('chwins',0);return n?n+' ganadas':''},
-  mount(el){
-  const C=CHESS,GL={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'},VS='︎';
-  let mode=store.get('chmode','cpu'),lv=store.get('chlv','2'),s,hist,sel=-1,last=null,over=false,timer,lm=[];
-  el.innerHTML=head('',chip('cw','Ganadas',store.get('chwins',0)))+seg('mode',MODE,mode)+`<div id="lvw"></div>
-    <div class="cap" id="ct"></div><div class="shell"><div class="chs" id="cb"></div></div><div class="cap" id="cbm"></div>
-    <div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const lvUI=()=>{$(el,'#lvw').innerHTML=mode==='cpu'?seg('lv',[['1','Fácil'],['2','Normal'],['3','Difícil']],lv):''};
-  const glyph=p=>`<i class="${C.col(p)==='w'?'pw':'pb'}">${GL[p.toUpperCase()]}${VS}</i>`;
-  const caps=()=>{const init={P:8,N:2,B:2,R:2,Q:1},cnt={};s.b.forEach(p=>{if(p)cnt[p]=(cnt[p]||0)+1});
-    const lost=w=>Object.keys(init).map(k=>{const key=w?k:k.toLowerCase();return Array(Math.max(0,init[k]-(cnt[key]||0))).fill(key)}).flat();
-    $(el,'#ct').innerHTML=lost(true).map(glyph).join('');$(el,'#cbm').innerHTML=lost(false).map(glyph).join('')};
-  const newGame=()=>{clearTimeout(timer);s=C.init();hist=[];sel=-1;last=null;over=false;lm=C.legal(s);draw()};
-  const human=()=>!(mode==='cpu'&&s.t==='b');
-  const status=()=>{const chk=C.inCheck(s),who=mode==='cpu'?(s.t==='w'?'Tú':'La máquina'):(s.t==='w'?'Blancas':'Negras');
-    if(!lm.length){over=true;if(chk){const wwin=s.t==='b';return mode==='cpu'?(wwin?'¡Jaque mate! Ganas.':'Jaque mate. Gana la máquina.'):`¡Jaque mate! Ganan las ${wwin?'blancas':'negras'}.`}return 'Tablas por ahogado'}
-    return (chk?'¡Jaque! ':'')+(human()?`Turno: ${who}`:'La máquina piensa…')};
-  const draw=()=>{const tg=new Set(sel>=0?lm.filter(m=>m.f===sel).map(m=>m.t):[]),chk=C.inCheck(s),ks=s.b.indexOf(s.t==='w'?'K':'k');
-    $(el,'#cb').innerHTML=s.b.map((p,i)=>{const r=i>>3,c=i&7,cl=[(r+c)%2?'dk':'lt'];if(i===sel)cl.push('sel');if(last&&(i===last.f||i===last.t))cl.push('lm');if(chk&&i===ks)cl.push('chk');if(tg.has(i))cl.push(p?'tgc':'tg');
-      return `<button data-i="${i}" class="${cl.join(' ')}" aria-label="${'abcdefgh'[c]}${8-r}${p?' '+p:''}">${p?glyph(p):''}</button>`}).join('');
-    caps();$(el,'#st').textContent=status();$(el,'#un').disabled=!hist.length};
-  const doMove=m=>{hist.push({s,last});const cap=s.b[m.t]||m.ep;s=C.make(s,m);last=m;sel=-1;lm=C.legal(s);cap?sfx.pop():sfx.move();draw();
-    if(over){const chk=C.inCheck(s);if(chk){const wwin=s.t==='b';if(mode==='cpu'&&wwin)store.set('chwins',store.get('chwins',0)+1);result(mode,wwin||mode==='2p',mode==='cpu'?(wwin?'¡Jaque mate!':'Gana la máquina'):'¡Jaque mate!')}else toast('Tablas')}
-    else if(C.inCheck(s))sfx.bad();
-    if(!over&&!human()){clearTimeout(timer);timer=setTimeout(()=>{const d={1:1,2:2,3:3}[lv],m2=C.best(s,d,lv==='1'?90:6);if(m2)doMove(m2)},120)}};
-  $(el,'#cb').onclick=e=>{const x=e.target.closest('button');if(!x||over||!human())return;const i=+x.dataset.i;
-    const m=lm.find(m=>m.f===sel&&m.t===i);if(m){doMove(m);return}
-    if(s.b[i]&&C.col(s.b[i])===s.t){sel=i;sfx.tap()}else sel=-1;draw()};
-  $(el,'#un').onclick=()=>{clearTimeout(timer);let n=mode==='cpu'?(s.t==='w'?2:1):1;while(n--&&hist.length){const h=hist.pop();s=h.s;last=h.last}sel=-1;over=false;lm=C.legal(s);draw()};
-  $(el,'#nw').onclick=newGame;
-  $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('chmode',mode);segOn(el,'mode',mode);lvUI();newGame()};
-  $(el,'#lvw').onclick=e=>{const x=e.target.closest('button');if(!x)return;lv=x.dataset.v;store.set('chlv',lv);segOn(el,'lv',lv)};
-  lvUI();newGame();return()=>clearTimeout(timer)}};
 
 /* ===== Damas ===== */
 G.drafts={name:'Damas',d:'Captura obligatoria y saltos encadenados',p:'1–2',ac:'red',cat:'estrategia',

@@ -1,6 +1,6 @@
 /* Núcleo compartido: almacenamiento, sonido, efectos y utilidades */
 window.ARC=(()=>{
-const store={get(k,d){try{const v=localStorage.getItem('arc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arc_'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('arc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{if(/best/.test(k)&&typeof v==='number'&&window.ARC&&ARC.emit){const o=localStorage.getItem('arc_'+k);if(o!=null&&+o&&+o!==v)ARC.emit('record',k)}localStorage.setItem('arc_'+k,JSON.stringify(v))}catch(e){}}};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const $=(el,s)=>el.querySelector(s);
@@ -41,6 +41,7 @@ sfx.engine=()=>fx(t=>{const s=ac.createBufferSource();s.buffer=nbuf(3.2,true);co
 sfx.whoosh=()=>fx(t=>{const s=ac.createBufferSource();s.buffer=nbuf(1.1);const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(4000,t+.9);const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+1.05);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+1.1)});
 sfx.thump=()=>fx(t=>{const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(36,t+.4);const g=ac.createGain();g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5);
   const s=ac.createBufferSource();s.buffer=nbuf(.12);const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;const g2=ac.createGain();g2.gain.setValueAtTime(.4,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.1);s.connect(f).connect(g2).connect(ac.destination);s.start(t)});
+sfx.check=()=>{tone(988,.06,'square',.035);tone(1480,.12,'triangle',.07,0,.07)};
 const setMute=m=>{muted=m;store.set('mute',m)};
 
 /* ---- Confeti y avisos ---- */
@@ -58,9 +59,11 @@ const confetti=(n=170)=>{if(matchMedia('(prefers-reduced-motion: reduce)').match
 let tEl=null,tT=0;
 const toast=m=>{if(!tEl){tEl=document.createElement('div');tEl.className='toast';tEl.setAttribute('role','status');document.body.appendChild(tEl)}
   tEl.textContent=m;tEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>tEl.classList.remove('on'),2400)};
-const win=m=>{sfx.win();confetti();buzz([30,40,30]);if(m)toast(m)};
+const EV={},on=(n,f)=>{(EV[n]||(EV[n]=[])).push(f)},emit=(n,d)=>(EV[n]||[]).forEach(f=>{try{f(d)}catch(e){}});
+const celebrate=m=>{sfx.win();confetti();buzz([30,40,30]);if(m)toast(m)};
+const win=m=>{celebrate(m);emit('win',m)};
 /* récord: devuelve true si es nuevo; lower=true para tiempos o movimientos */
-const record=(k,v,lower)=>{const b=store.get(k,0);if(!b||(lower?v<b:v>b)){store.set(k,v);return !!b||true}return false};
+const record=(k,v,lower)=>{const b=store.get(k,0);if(!b||(lower?v<b:v>b)){store.set(k,v);return true}return false};
 
 const I={
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -74,5 +77,5 @@ const I={
   rot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
   drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
 
-return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,confetti,toast,win,record,I,G:{},keyH:null};
+return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,confetti,toast,win,celebrate,on,emit,record,I,G:{},keyH:null,cur:''};
 })();
