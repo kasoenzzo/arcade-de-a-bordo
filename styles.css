@@ -1083,3 +1083,25 @@ html.night body{filter:none}
 .bjt .hand:empty::before,.bjt .hand:empty::after,.bjt .hand4:empty::before,.bjt .hand4:empty::after{content:"";width:58px;height:82px;border:2px dashed #ffffff2a;border-radius:9px;background:#ffffff06}
 .upd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;border:0;border-radius:18px;background:var(--sun);color:#1b1b1b;padding:10px 18px;box-shadow:0 8px 0 #b98a1a,0 20px 40px -10px #000;display:flex;flex-direction:column;align-items:center;animation:pop .5s var(--ease)}
 .upd b{font:400 1.1rem "Lilita",var(--fd)}.upd span{font:800 .75rem var(--fb)}
+.gk .st.gh{opacity:.5;animation:ghp 1s ease-in-out infinite}
+@keyframes ghp{50%{opacity:.25;transform:scale(.85)}}
+.dab .h::before{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
+.dab .v::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}
+/* Mancala: almacenes arriba y abajo para que los hoyos sean más grandes */
+.mc{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px;margin:0}
+.mc .store{grid-column:1/-1;grid-row:auto;border-radius:20px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px}
+.mc .s1{grid-row:1}.mc .s0{grid-row:4}
+.mc .store b{font-size:1.7rem}.mc .store span{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em}
+.mc .pit b{font-size:.85rem;bottom:1px;right:4px}
+.mc .sd{width:72%;gap:2px}.mc .sd i{width:8px;height:8px}
+.pad{grid-template-columns:repeat(36,minmax(0,1fr));gap:5px}
+.pad button{grid-column:span 4;min-height:52px;padding:0}
+.pad button.w{grid-column:span 9;min-height:44px}
+.pad button.w.on{background:var(--sun);color:#1b1b1b;border-color:transparent}
+.sdk .nts{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:1px}
+.sdk .nts i{font:800 clamp(.4rem,2vw,.55rem)/1 var(--fb);font-style:normal;color:#ffffffa0;display:grid;place-items:center}
+.sdk .sel .nts i{color:#1b1b1b}
+.flset{text-align:center;margin-top:10px}
+.fllbl{margin:8px 2px 6px;font:900 .72rem var(--fb);text-transform:uppercase;letter-spacing:.12em;color:var(--sun)}
+#chp{display:contents}
+.dab .lst::after{animation:lst 1s ease 2;filter:brightness(1.4)}@keyframes lst{50%{transform:scale(1.15)}}

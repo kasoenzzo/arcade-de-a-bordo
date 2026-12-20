@@ -262,11 +262,11 @@ G.flood={name:'Inunda',d:'Pinta todo el tablero de un color',p:'1',ac:'rose',cat
 
 /* ===== Cinco en raya ===== */
 G.gomoku={name:'Cinco en raya',d:'Alinea cinco piedras antes que el rival',p:'1–2',ac:'sky',cat:'estrategia',
-  help:'Por turnos, coloca una piedra en una intersección. Gana quien consiga cinco seguidas en horizontal, vertical o diagonal. Contra la máquina juegas con negras y empiezas tú.',
+  help:'Por turnos, coloca una piedra en una intersección: el primer toque la marca y el segundo la confirma, así no se escapa el dedo. Gana quien consiga cinco seguidas en horizontal, vertical o diagonal. Contra la máquina juegas con negras y empiezas tú.',
   rec:()=>{const n=store.get('gkwins',0);return n?n+' ganadas':''},
   mount(el){
-  const N=13,DR=[[0,1],[1,0],[1,1],[1,-1]];let mode=store.get('gkmode','cpu'),b,turn,over,lastK,winLine,timer;
-  el.innerHTML=seg('mode',MODE,mode)+`<div class="shell"><div class="gk" id="gb" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
+  const N=13,DR=[[0,1],[1,0],[1,1],[1,-1]];let mode=store.get('gkmode','cpu'),b,turn,over,lastK,winLine,timer,ghost=-1,hist=[];
+  el.innerHTML=seg('mode',MODE,mode)+`<div class="shell"><div class="gk" id="gb" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const at=(r,c)=>r>=0&&r<N&&c>=0&&c<N?b[r*N+c]:-1;
   const line=(k,p)=>{const r=k/N|0,c=k%N;for(const[dr,dc]of DR){const cells=[k];for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(at(rr,cc)===p){cells.push(rr*N+cc);rr+=dr*s;cc+=dc*s}}if(cells.length>=5)return cells}return null};
   const val=(k,p)=>{const r=k/N|0,c=k%N;let t=0;for(const[dr,dc]of DR){let n=1,open=0;for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(at(rr,cc)===p){n++;rr+=dr*s;cc+=dc*s}if(at(rr,cc)===0)open++}
@@ -275,19 +275,20 @@ G.gomoku={name:'Cinco en raya',d:'Alinea cinco piedras antes que el rival',p:'1�
       if(has)for(let dr=-2;dr<=2&&!near;dr++)for(let dc=-2;dc<=2;dc++)if(at(r+dr,c+dc)>0){near=true;break}if(!near)continue;
       const v=val(k,2)*1.05+val(k,1)+Math.random()*3;if(v>bv){bv=v;bk=k}}if(bk<0)bk=N*N>>1;play(bk)};
   const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):(p===1?'Negras':'Blancas');
-  const newGame=()=>{clearTimeout(timer);b=Array(N*N).fill(0);turn=1;over=false;lastK=-1;winLine=null;draw()};
-  const play=k=>{if(over||b[k])return;b[k]=turn;lastK=k;sfx.tap();const w=line(k,turn);
+  const newGame=()=>{clearTimeout(timer);b=Array(N*N).fill(0);turn=1;over=false;lastK=-1;winLine=null;ghost=-1;hist=[];draw()};
+  const play=k=>{if(over||b[k])return;hist.push(k);ghost=-1;b[k]=turn;lastK=k;sfx.tap();const w=line(k,turn);
     if(w){over=true;winLine=w;if(mode==='cpu'&&turn===1)store.set('gkwins',store.get('gkwins',0)+1);result(mode,turn===1||mode==='2p',mode==='cpu'?(turn===1?'¡Cinco en raya!':'Gana la máquina'):`¡Ganan las ${turn===1?'negras':'blancas'}!`)}
     else if(!b.includes(0))over=true;else turn=3-turn;draw();if(!over&&mode==='cpu'&&turn===2){clearTimeout(timer);timer=setTimeout(cpu,300)}};
-  const draw=()=>{const wl=new Set(winLine||[]);$(el,'#gb').innerHTML=b.map((p,k)=>{const r=k/N|0,c=k%N;return `<button data-k="${k}" class="${r===0?'t ':''}${r===N-1?'b ':''}${c===0?'l ':''}${c===N-1?'r ':''}${wl.has(k)?'w':''}" aria-label="Fila ${r+1}, columna ${c+1}">${p?`<i class="st s${p}${k===lastK?' lm':''}"></i>`:''}</button>`}).join('');
-    $(el,'#st').textContent=over?(winLine?`${nm(turn)} ${mode==='cpu'&&turn===1?'ganas':'gana'}`:'Empate'):mode==='cpu'&&turn===2?'La máquina piensa…':`Turno: ${nm(turn)}`};
-  $(el,'#gb').onclick=e=>{const x=e.target.closest('button');if(!x||(mode==='cpu'&&turn===2))return;play(+x.dataset.k)};
+  const draw=()=>{const wl=new Set(winLine||[]);$(el,'#gb').innerHTML=b.map((p,k)=>{const r=k/N|0,c=k%N;return `<button data-k="${k}" class="${r===0?'t ':''}${r===N-1?'b ':''}${c===0?'l ':''}${c===N-1?'r ':''}${wl.has(k)?'w':''}" aria-label="Fila ${r+1}, columna ${c+1}">${p?`<i class="st s${p}${k===lastK?' lm':''}"></i>`:k===ghost?`<i class="st s${turn} gh"></i>`:''}</button>`}).join('');
+    $(el,'#st').textContent=over?(winLine?`${nm(turn)} ${mode==='cpu'&&turn===1?'ganas':'gana'}`:'Empate'):mode==='cpu'&&turn===2?'La máquina piensa…':ghost>=0?'Toca otra vez para confirmar':`Turno: ${nm(turn)}`;$(el,'#un').disabled=!hist.length};
+  $(el,'#gb').onclick=e=>{const x=e.target.closest('button');if(!x||over||(mode==='cpu'&&turn===2))return;const k=+x.dataset.k;if(b[k])return;if(ghost===k)play(k);else{ghost=k;sfx.tap();draw()}};
+  $(el,'#un').onclick=()=>{if(!hist.length)return;clearTimeout(timer);let n=mode==='cpu'?(turn===1?2:1):1;if(over)n=mode==='cpu'&&b[hist[hist.length-1]]===2?2:1;while(n--&&hist.length){const k=hist.pop();turn=b[k];b[k]=0}if(mode==='cpu')turn=1;over=false;winLine=null;ghost=-1;lastK=hist.length?hist[hist.length-1]:-1;sfx.tap();draw()};
   $(el,'#nw').onclick=newGame;$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('gkmode',mode);segOn(el,'mode',mode);newGame()};
   newGame();return()=>clearTimeout(timer)}};
 
 /* ===== Mancala ===== */
 G.mancala={name:'Mancala',d:'Siembra semillas y captura las del rival',p:'1–2',ac:'jade',cat:'estrategia',
-  help:'Toca uno de tus hoyos (la fila de abajo): sus semillas se reparten de una en una hacia la derecha y siguen por arriba. Si la última cae en tu almacén, repites. Si cae en un hoyo tuyo vacío, capturas las semillas del hoyo de enfrente. Gana quien tenga más semillas al final.',
+  help:'Toca uno de tus hoyos (la fila de abajo): sus semillas se reparten de una en una hacia la derecha, pasan por tu almacén (la barra de abajo) y siguen por la fila de arriba hacia la izquierda. Si la última cae en tu almacén, repites. Si cae en un hoyo tuyo vacío, capturas las semillas del hoyo de enfrente. Gana quien tenga más semillas al final.',
   rec:()=>{const n=store.get('mcwins',0);return n?n+' ganadas':''},
   mount(el){
   let mode=store.get('mcmode','cpu'),b,side,over,timer,lastSet=new Set();

@@ -18,7 +18,7 @@ G.mem={name:'Parejas',d:'Memoria con letras coreanas: aprende hangul jugando',p:
     g.innerHTML=cards.map((k,i)=>`<button data-i="${i}" aria-label="Carta ${i+1}"><span class="k"></span><span class="f"><b>${SY[k][0]}</b><small>${SY[k][1]}</small></span></button>`).join('');draw()};
   const draw=()=>{[...g.children].forEach((b,i)=>{b.className=done.has(i)?'ok':up.includes(i)?'up':''});
     const end=done.size===cards.length,b=store.get('membest_'+lv,0);
-    $(el,'#sts').innerHTML=mode==='1p'?A.chip('mv','Intentos',moves)+A.chip('bb','Récord',b||'–'):A.chip('j1','Jugador 1',pts[1])+A.chip('j2','Jugador 2',pts[2]);
+    $(el,'#sts').innerHTML=mode==='1p'?A.chip('mv','Intentos',moves)+A.chip('bb','Récord',b||'–'):A.chip('j1','Jugador 1',pts[1]).replace('class="chip"',`class="chip${turn===1?' hgon':''}"`)+A.chip('j2','Jugador 2',pts[2]).replace('class="chip"',`class="chip${turn===2?' hgon':''}"`);
     $(el,'#st').textContent=end?(mode==='1p'?`¡Completado en ${moves} intentos!`:pts[1]===pts[2]?'¡Empate!':`¡Gana el jugador ${pts[1]>pts[2]?1:2}!`):mode==='2p'?`Turno del jugador ${turn}`:'Encuentra las parejas iguales'};
   const pick=i=>{if(lock||done.has(i)||up.includes(i))return;up.push(i);sfx.tap();
     if(up.length===2){moves++;const[a,b]=up;

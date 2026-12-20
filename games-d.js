@@ -49,11 +49,11 @@ G.drafts={name:'Damas',d:'Captura obligatoria y saltos encadenados',p:'1–2',ac
   lvUI();newGame();return()=>clearTimeout(timer)}};
 
 /* ===== Hundir la flota ===== */
-G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido contra la máquina',p:'1',ac:'sky',cat:'estrategia',
-  help:'Dispara tocando el mar enemigo. Si aciertas, vuelves a disparar. Los barcos no se tocan entre sí, así que al hundir uno se marca el agua de alrededor. Hunde los cinco barcos antes que la máquina.',
+G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido, contra la máquina o a dos',p:'1–2',ac:'sky',cat:'estrategia',
+  help:'Dispara tocando el mar enemigo. Si aciertas, vuelves a disparar. Los barcos no se tocan entre sí, así que al hundir uno se marca el agua de alrededor. A dos: cada uno coloca su flota sin que el otro mire y os pasáis el móvil en cada turno; las pantallas de paso ocultan los barcos.',
   rec:()=>{const n=store.get('flwins',0);return n?n+' ganadas':''},
   mount(el){
-  const N=8,SH=[4,3,3,2,2];let me,en,turn,over,started,timer,ai;
+  const N=8,SH=[4,3,3,2,2];let mode=store.get('flmode','cpu'),F,turn,over,started,timer,ph,ready;
   const place=()=>{for(;;){const occ=new Set(),ships=[];let ok=true;
     for(const L of SH){let done=false;for(let t=0;t<200&&!done;t++){const h=Math.random()<.5,r=Math.random()*(h?N:N-L+1)|0,c=Math.random()*(h?N-L+1:N)|0,cells=[];
         for(let k=0;k<L;k++)cells.push((r+(h?0:k))*N+c+(h?k:0));
@@ -64,27 +64,42 @@ G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido contra la máquina',p:
   const left=f=>f.ships.filter(s=>!sunk(f,s)).length;
   const around=s=>{const o=new Set();s.forEach(x=>{const r=x/N|0,c=x%N;for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N)o.add(rr*N+cc)}});return o};
   const fire=(f,i)=>{f.shots.add(i);const s=shipAt(f,i);if(!s)return 'agua';if(sunk(f,s)){around(s).forEach(x=>f.shots.add(x));return 'hundido'}return 'tocado'};
-  const newGame=()=>{clearTimeout(timer);me=place();en=place();turn='me';over=false;started=false;draw('Dispara al mar enemigo')};
   const grid=(f,show,id)=>`<div class="flt" id="${id}">${Array.from({length:N*N},(_,i)=>{const s=shipAt(f,i),hit=f.shots.has(i),cl=[];
     if(hit&&s)cl.push(sunk(f,s)?'sk':'ht');else if(hit)cl.push('ms');else if(show&&s)cl.push('sh');
     return `<button data-i="${i}" class="${cl.join(' ')}" ${hit||show?'tabindex="-1"':''} aria-label="${'ABCDEFGH'[i/N|0]}${i%N+1}">${hit&&s?'<i></i>':hit?'<b></b>':''}</button>`}).join('')}</div>`;
-  el.innerHTML=head('',chip('el','Barcos rivales',5)+chip('ml','Tus barcos',5))+`<div class="shell" id="eb"></div><div class="status" id="st" aria-live="polite"></div>
-    <div class="flm"><div><span class="lbl">Tu flota</span><div id="mb"></div></div><div class="bar" style="margin:0;flex-direction:column"><button class="btn" id="rp">Recolocar mi flota</button><button class="btn pri" id="nw">Nueva partida</button></div></div>`;
-  const draw=m=>{$(el,'#eb').innerHTML=grid(en,over,'eg');$(el,'#mb').innerHTML=grid(me,true,'mg');$(el,'#el').textContent=left(en);$(el,'#ml').textContent=left(me);$(el,'#rp').disabled=started;if(m!=null)$(el,'#st').textContent=m};
-  const cpu=()=>{if(over)return;
+  el.innerHTML=head('',`<span id="chp"></span>`)+seg('mode',[['cpu','Contra la máquina'],['2p','Dos jugadores']],mode)+`<div id="fz"></div>`;
+  const fz=$(el,'#fz'),nm=p=>mode==='cpu'?(p?'La máquina':'Tú'):'Jugador '+(p+1);
+  const chips=()=>{$(el,'#chp').innerHTML=mode==='cpu'?chip('el','Barcos rivales',left(F[1]))+chip('ml','Tus barcos',left(F[0])):`<div class="chip${turn===0&&ph==='play'?' hgon':''}"><b>${left(F[0])}</b><span>Barcos J1</span></div><div class="chip${turn===1&&ph==='play'?' hgon':''}"><b>${left(F[1])}</b><span>Barcos J2</span></div>`};
+  const newGame=()=>{clearTimeout(timer);F=[place(),place()];turn=0;over=false;started=false;ready=[false,false];ph=mode==='cpu'?'play':'setup';render(mode==='cpu'?'Dispara al mar enemigo':'')};
+  const render=m=>{chips();
+    if(ph==='setup'){fz.innerHTML=`<div class="flset"><div class="hgwho"><b>${nm(turn)}</b>, coloca tu flota</div><p class="hgsub">Que ${nm(1-turn)} no mire</p><div class="shell">${grid(F[turn],true,'sg')}</div>
+      <div class="bar"><button class="btn" id="rp">Recolocar</button><button class="btn pri" id="ok">Lista, pasar el móvil</button></div></div>`;return}
+    if(ph==='cover'){fz.innerHTML=`<div class="hgcover"><div class="hgph"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><b>Pasa el móvil a ${nm(turn)}</b><p>${m||''}</p><button class="btn pri" id="rd">Soy ${nm(turn)}, ¡adelante!</button></div>`;return}
+    const me=mode==='cpu'?0:turn,en=1-me;
+    fz.innerHTML=`<p class="fllbl">Mar de ${mode==='cpu'?'la máquina':nm(en)}</p><div class="shell" id="eb">${grid(F[en],over,'eg')}</div><div class="status" id="st" aria-live="polite">${m||''}</div>
+      <div class="flm"><div><span class="lbl">${mode==='cpu'?'Tu flota':'Flota de '+nm(me)}</span><div id="mb">${grid(F[me],true,'mg')}</div></div><div class="bar" style="margin:0;flex-direction:column">${mode==='cpu'?`<button class="btn" id="rp" ${started?'disabled':''}>Recolocar mi flota</button>`:''}${mode==='2p'&&!over&&ph==='pass'?'<button class="btn pri" id="ps">Pasar el turno</button>':'<button class="btn pri" id="nw">Nueva partida</button>'}</div></div>`};
+  const cpu=()=>{if(over)return;const me=F[0];
     const hits=[...me.shots].filter(x=>{const s=shipAt(me,x);return s&&!sunk(me,s)});let cand=[];
     if(hits.length){const nb=x=>{const r=x/N|0,c=x%N;return[[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([a,b])=>a>=0&&a<N&&b>=0&&b<N).map(([a,b])=>a*N+b)};
       if(hits.length>1){const h=(hits[0]/N|0)===(hits[1]/N|0);cand=hits.flatMap(nb).filter(x=>h?(x/N|0)===(hits[0]/N|0):x%N===hits[0]%N)}
       if(!cand.filter(x=>!me.shots.has(x)).length)cand=hits.flatMap(nb)}
     cand=cand.filter(x=>!me.shots.has(x));if(!cand.length){cand=[...Array(N*N).keys()].filter(x=>!me.shots.has(x)&&((x/N|0)+x%N)%2===0);if(!cand.length)cand=[...Array(N*N).keys()].filter(x=>!me.shots.has(x))}
     const i=cand[Math.random()*cand.length|0],r=fire(me,i);
-    if(!left(me)){over=true;sfx.lose();draw('La máquina ha hundido tu flota');toast('Gana la máquina');return}
-    if(r==='agua'){sfx.tap();turn='me';draw('La máquina falló. Tu turno.')}else{r==='hundido'?sfx.bad():sfx.move();A.buzz(60);draw(r==='hundido'?'¡Te han hundido un barco!':'¡Te han tocado!');timer=setTimeout(cpu,700)}};
-  $(el,'#eb').onclick=e=>{const x=e.target.closest('button');if(!x||over||turn!=='me')return;const i=+x.dataset.i;if(en.shots.has(i))return;started=true;const r=fire(en,i);
-    if(!left(en)){over=true;store.set('flwins',store.get('flwins',0)+1);draw('¡Has hundido toda la flota!');win('¡Victoria naval!');return}
-    if(r==='agua'){sfx.tap();turn='cpu';draw('Agua. Dispara la máquina…');timer=setTimeout(cpu,800)}else{r==='hundido'?sfx.win():sfx.pop();draw(r==='hundido'?'¡Hundido! Sigue disparando.':'¡Tocado! Sigue disparando.')}};
-  $(el,'#rp').onclick=()=>{if(started)return;me=place();sfx.tap();draw()};
-  $(el,'#nw').onclick=newGame;newGame();return()=>clearTimeout(timer)}};
+    if(!left(me)){over=true;sfx.lose();render('La máquina ha hundido tu flota');toast('Gana la máquina');return}
+    if(r==='agua'){sfx.tap();turn=0;render('La máquina falló. Tu turno.')}else{r==='hundido'?sfx.bad():sfx.move();A.buzz(60);render(r==='hundido'?'¡Te han hundido un barco!':'¡Te han tocado!');timer=setTimeout(cpu,700)}};
+  const shoot=i=>{const en=F[1-(mode==='cpu'?0:turn)];if(en.shots.has(i))return;started=true;const r=fire(en,i);
+    if(!left(en)){over=true;if(mode==='cpu'){store.set('flwins',store.get('flwins',0)+1);render('¡Has hundido toda la flota!');win('¡Victoria naval!')}else{render(`¡${nm(turn)} hunde toda la flota!`);win(`¡Gana ${nm(turn)}!`)}return}
+    if(r==='agua'){sfx.tap();if(mode==='cpu'){turn=1;render('Agua. Dispara la máquina…');timer=setTimeout(cpu,800)}else{ph='pass';render('Agua. Pasa el turno.')}}
+    else{r==='hundido'?sfx.win():sfx.pop();render(r==='hundido'?'¡Hundido! Sigue disparando.':'¡Tocado! Sigue disparando.')}};
+  fz.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='rp'){if(ph==='setup'){F[turn]=place();sfx.tap();render();return}if(!started){F[0]=place();sfx.tap();render()}return}
+    if(b.id==='ok'){ready[turn]=true;turn=1-turn;ph='cover';sfx.pop();render(ready[turn]?'Empieza la batalla':'Ahora le toca colocar su flota');return}
+    if(b.id==='rd'){ph=ready[0]&&ready[1]?'play':'setup';sfx.whoosh&&sfx.whoosh();render(ph==='play'?'Dispara al mar enemigo':'');return}
+    if(b.id==='ps'){turn=1-turn;ph='cover';sfx.pop();render('Su turno de disparar');return}
+    if(b.id==='nw'){newGame();return}
+    if(b.closest('#eg')&&ph==='play'&&!over&&(mode==='2p'||turn===0))shoot(+b.dataset.i)};
+  $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('flmode',mode);segOn(el,'mode',mode);newGame()};
+  newGame();return()=>clearTimeout(timer)}};
 
 /* ===== Air hockey ===== */
 G.hockey={name:'Air hockey',d:'Cara a cara con el móvil en la mesa',p:'1–2',ac:'sky',cat:'dos',

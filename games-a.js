@@ -36,15 +36,18 @@ G.n2048={name:'2048',d:'Junta fichas iguales hasta llegar a 2048',p:'1',ac:'sun'
 
 /* ===== Sudoku ===== */
 G.sudoku={name:'Sudoku',d:'Tres niveles, pistas y partida guardada',p:'1',ac:'sky',cat:'puzles',
-  help:'Rellena el tablero para que cada fila, columna y bloque de 3×3 tenga los números del 1 al 9 sin repetir. Los repetidos se marcan en rojo.',
+  help:'Rellena el tablero para que cada fila, columna y bloque de 3×3 tenga los números del 1 al 9 sin repetir. Los repetidos se marcan en rojo. Con «Notas» apuntas candidatos pequeños en una casilla. Cada sudoku tiene una única solución.',
   rec:()=>{const n=store.get('sdkwins',0);return n?n+' resueltos':''},
   mount(el){
   const ok=(b,i,n)=>{const r=i/9|0,c=i%9,br=r-r%3,bc=c-c%3;for(let k=0;k<9;k++){if(b[r*9+k]===n||b[k*9+c]===n||b[(br+(k/3|0))*9+bc+k%3]===n)return false}return true};
   const fill=(b,i)=>{if(i===81)return true;if(b[i])return fill(b,i+1);for(const n of shuf([1,2,3,4,5,6,7,8,9])){if(ok(b,i,n)){b[i]=n;if(fill(b,i+1))return true}}b[i]=0;return false};
   const make=lv=>{const sol=Array(81).fill(0);fill(sol,0);const p=sol.slice(),holes={facil:38,medio:47,dificil:54}[lv];
-    shuf([...Array(81).keys()]).slice(0,holes).forEach(i=>p[i]=0);return{lv,sol,giv:p.map(Boolean),v:p,sel:-1,done:false,hints:0}};
+    /* quita números solo si la solución sigue siendo única */
+    const count=(b,lim)=>{let i=b.indexOf(0);if(i<0)return 1;let n=0;for(let k=1;k<=9&&n<lim;k++)if(ok(b,i,k)){b[i]=k;n+=count(b,lim-n);b[i]=0}return n};
+    let gone=0;for(const i of shuf([...Array(81).keys()])){if(gone>=holes)break;const keep=p[i];p[i]=0;if(count(p.slice(),2)===1)gone++;else p[i]=keep}
+    return{lv,sol,giv:p.map(Boolean),v:p,sel:-1,done:false,hints:0,notes:Array(81).fill(0)}};
   const peer=(i,j)=>{const ri=i/9|0,rj=j/9|0,ci=i%9,cj=j%9;return ri===rj||ci===cj||((ri/3|0)===(rj/3|0)&&(ci/3|0)===(cj/3|0))};
-  let s=store.get('sdk',null)||make('medio');
+  let s=store.get('sdk',null)||make('medio'),pen=false,undo=[];if(!s.notes)s.notes=Array(81).fill(0);
   el.innerHTML=head('',chip('hc','Pistas',0)+chip('wn','Resueltos',store.get('sdkwins',0)))+seg('lv',[['facil','Fácil'],['medio','Medio'],['dificil','Difícil']],s.lv)+
     `<div class="shell"><div class="sdk" id="sdk"></div></div><div class="status" id="st" aria-live="polite"></div><div class="pad" id="pad"></div><div class="bar"><button class="btn pri" id="nw">Nuevo sudoku</button></div>`;
   const save=()=>store.set('sdk',s);
@@ -52,22 +55,27 @@ G.sudoku={name:'Sudoku',d:'Tres niveles, pistas y partida guardada',p:'1',ac:'sk
     const sv=s.sel>=0?s.v[s.sel]:0;
     $(el,'#sdk').innerHTML=s.v.map((v,i)=>{const r=i/9|0,c=i%9,cl=[];if(s.giv[i])cl.push('g');if(c%3===2&&c<8)cl.push('br');if(r%3===2&&r<8)cl.push('bb');
       if(i===s.sel)cl.push('sel');else if(sv&&v===sv)cl.push('same');else if(s.sel>=0&&peer(i,s.sel))cl.push('hl');if(bad.has(i)&&!s.giv[i])cl.push('bad');
-      return `<button data-i="${i}" class="${cl.join(' ')}" aria-label="Fila ${r+1}, columna ${c+1}">${v||''}</button>`}).join('');
+      const nt=!v&&s.notes[i]?`<span class="nts">${[1,2,3,4,5,6,7,8,9].map(n=>`<i>${s.notes[i]&(1<<n)?n:''}</i>`).join('')}</span>`:'';
+      return `<button data-i="${i}" class="${cl.join(' ')}" aria-label="Fila ${r+1}, columna ${c+1}">${v||nt}</button>`}).join('');
     const cnt=n=>s.v.filter(x=>x===n).length;
-    $(el,'#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" ${cnt(n)>=9?'disabled':''}>${n}<small>${9-cnt(n)}</small></button>`).join('')+'<button class="w" data-n="0">Borrar</button><button class="w" data-n="h">Pista</button>';
+    $(el,'#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" ${cnt(n)>=9?'disabled':''}>${n}<small>${9-cnt(n)}</small></button>`).join('')+`<button class="w${pen?' on':''}" data-n="p">Notas ${pen?'sí':'no'}</button><button class="w" data-n="u" ${undo.length?'':'disabled'}>Deshacer</button><button class="w" data-n="0">Borrar</button><button class="w" data-n="h">Pista</button>`;
     $(el,'#hc').textContent=s.hints;$(el,'#wn').textContent=store.get('sdkwins',0);
     $(el,'#st').textContent=s.done?`¡Resuelto!${s.hints?` Con ${s.hints} pista${s.hints>1?'s':''}.`:' Sin pistas.'}`:bad.size?'Hay números repetidos en rojo':s.sel<0?'Toca una casilla y elige un número':''};
-  const put=n=>{if(s.done||s.sel<0||s.giv[s.sel])return;
-    if(n==='h'){s.v[s.sel]=s.sol[s.sel];s.giv[s.sel]=true;s.hints++}else s.v[s.sel]=n;sfx.tap();
+  const put=n=>{if(n==='p'){pen=!pen;sfx.tap();draw();return}
+    if(n==='u'){const u=undo.pop();if(u){s.v=u.v;s.notes=u.notes;s.sel=u.sel;sfx.tap();save();draw()}return}
+    if(s.done||s.sel<0||s.giv[s.sel])return;undo.push({v:s.v.slice(),notes:s.notes.slice(),sel:s.sel});if(undo.length>80)undo.shift();
+    if(pen&&n!=='h'&&n){if(s.v[s.sel])return;s.notes[s.sel]^=1<<n;sfx.tap();save();draw();return}
+    if(n==='h'){s.v[s.sel]=s.sol[s.sel];s.giv[s.sel]=true;s.hints++}else{s.v[s.sel]=n;if(!n)s.notes[s.sel]=0}sfx.tap();
+    if(s.v[s.sel])for(let j=0;j<81;j++)if(peer(j,s.sel))s.notes[j]&=~(1<<s.v[s.sel]);
     if(!s.v.includes(0)){let good=true;for(let i=0;i<81&&good;i++)for(let j=i+1;j<81;j++)if(s.v[i]===s.v[j]&&peer(i,j)){good=false;break}
       if(good){s.done=true;store.set('sdkwins',store.get('sdkwins',0)+1);win('¡Sudoku resuelto!')}}
     save();draw()};
   $(el,'#sdk').onclick=e=>{const b=e.target.closest('button');if(!b)return;s.sel=+b.dataset.i;save();draw()};
-  $(el,'#pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;put(b.dataset.n==='h'?'h':+b.dataset.n)};
-  const fresh=lv=>{s=make(lv);save();segOn(el,'lv',lv);draw()};
+  $(el,'#pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.n;put(/^[hpu]$/.test(d)?d:+d)};
+  const fresh=lv=>{s=make(lv);undo=[];save();segOn(el,'lv',lv);draw()};
   $(el,'[data-seg=lv]').onclick=e=>{const b=e.target.closest('button');if(b)fresh(b.dataset.v)};
   $(el,'#nw').onclick=()=>fresh(s.lv);
-  A.keyH=e=>{if(/^[1-9]$/.test(e.key))put(+e.key);else if(['Backspace','Delete','0'].includes(e.key))put(0);
+  A.keyH=e=>{if(/^[1-9]$/.test(e.key))put(+e.key);else if(e.key==='n'||e.key==='N')put('p');else if(['Backspace','Delete','0'].includes(e.key))put(0);
     else{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key];if(d!=null){e.preventDefault();s.sel=s.sel<0?0:clamp(s.sel+d,0,80);draw()}}};
   draw()}};
 

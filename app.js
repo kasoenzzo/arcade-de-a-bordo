@@ -127,7 +127,7 @@ const home=()=>{const n=ORDER.length,last=store.get('last',''),played=store.get(
   <section class="claim" id="fl"></section>
   <div class="cta2"><button class="fragil" id="rnd"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>Frágil · Sorpréndeme</span></button></div>
   <div class="duo"><button class="rank" id="rkb"><small>Pasaporte</small><b>${rk[1]}</b><span>${nx?`${nx[0]-played.length} para ${nx[1]}`:'¡Colección completa!'}</span></button>
-    ${G[last]?`<button class="cont2" data-g="${last}" style="--ac:var(--${G[last].ac})"><span class="c-art">${art(last)}</span><span><small>Seguir con</small><b>${G[last].name}</b></span></button>`:`<div class="cont2 empty2"><span><small>Tu primera pegatina</small><b>Elige un juego</b></span></div>`}</div>
+    ${G[last]?`<button class="cont2" data-g="${last}" style="--ac:var(--${G[last].ac})"><span class="c-art">${art(last)}</span><span><small>${(()=>{const c=store.get('chgame',null),d=store.get('sdk',null);return last==='chess'&&c&&c.moves&&c.moves.length&&!c.over||last==='sudoku'&&d&&!d.done||last==='n2048'&&store.get('2048',null)?'Partida a medias':'Seguir con'})()}</small><b>${G[last].name}</b></span></button>`:`<div class="cont2 empty2"><span><small>Tu primera pegatina</small><b>Elige un juego</b></span></div>`}</div>
   ${missionCard()}<div id="ins">${installCard()}</div>
   <nav class="straps" id="cb"><button data-f="find" class="srch" aria-label="Buscar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button><button data-f="all">Todas <small>${n}</small></button>${store.get('favs',[]).filter(x=>G[x]).length?`<button data-f="fav">Favoritos <small>${store.get('favs',[]).filter(x=>G[x]).length}</small></button>`:''}${CATS.map(([k,t])=>`<button data-f="${k}">${t} <small>${ORDER.filter(id=>G[id]&&G[id].cat===k).length}</small></button>`).join('')}<button data-f="new">Sin estrenar <small>${n-played.length}</small></button></nav>
   <div class="coll" id="allg"></div>
@@ -174,7 +174,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
     <div class="pbar2"><button class="ib" id="bk" aria-label="Volver">${I.back}</button><h2>Pasaporte</h2></div>
     <section class="pid"><div class="pid-ph"><b>${rk[1]}</b><small>${nx?`${nx[0]-played.length} juegos para ${nx[1]}`:'Rango máximo'}</small></div>
       <dl><div><dt>Juegos probados</dt><dd>${played.length} de ${ORDER.length}</dd></div><div><dt>Victorias</dt><dd>${p.wins}</dd></div><div><dt>Récords superados</dt><dd>${p.recs}</dd></div>
-      <div><dt>Tiempo de juego</dt><dd>${hm(p.total)}</dd></div><div><dt>Misiones</dt><dd>${p.mdone}</dd></div><div><dt>Días perfectos</dt><dd>${p.perfect}</dd></div></dl>
+      <div><dt>Tiempo de juego</dt><dd>${hm(p.total)}</dd></div><div><dt>Misiones</dt><dd>${p.mdone}</dd></div><div><dt>Días perfectos</dt><dd>${p.perfect}</dd></div><div><dt>Días seguidos</dt><dd>${p.skn||0}</dd></div><div><dt>Mejor racha</dt><dd>${p.skbest||0} días</dd></div></dl>
       <div class="mrz">P&lt;ARCADE&lt;DE&lt;A&lt;BORDO&lt;&lt;${String(played.length).padStart(2,'0')}&lt;${String(p.wins).padStart(4,'0')}&lt;&lt;&lt;&lt;</div></section>
     ${missionCard()}
     <h3 class="ph3">Logros <small>${got} de ${ACH.length}</small></h3>
@@ -183,6 +183,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
     <h3 class="ph3">Ajustes</h3><div class="sets">
       <button class="set1" id="s-snd"><span>Sonido</span><i class="tgl${A.isMuted()?'':' on'}"></i></button>
       <button class="set1" id="s-nite"><span>Modo noche<small>Atenúa la pantalla para la cabina a oscuras</small></span><i class="tgl${store.get('night',false)?' on':''}"></i></button>
+      <button class="set1" id="s-intro"><span>Intro del despegue siempre<small>Si está apagado, solo sale la primera vez de cada día</small></span><i class="tgl${store.get('introall',false)?' on':''}"></i></button>
       <button class="set1 dng" id="s-rst"><span>Borrar el progreso<small>Récords, pegatinas, logros y partidas guardadas</small></span></button></div>
     <p class="pfoot">Todo se guarda solo en este móvil. Funciona sin conexión.</p></div>`;
   $(app,'#bk').onclick=()=>go('');
@@ -190,6 +191,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
   app.querySelectorAll('.msn .ms1[data-g]').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
   $(app,'#s-snd').onclick=e=>{const m=!A.isMuted();A.setMute(m);e.currentTarget.querySelector(".tgl").classList.toggle('on',!m);if(!m)sfx.tap()};
   $(app,'#s-nite').onclick=e=>{const v=!store.get('night',false);store.set('night',v);document.documentElement.classList.toggle('night',v);e.currentTarget.querySelector(".tgl").classList.toggle('on',v);sfx.tap()};
+  $(app,'#s-intro').onclick=e=>{const v=!store.get('introall',false);store.set('introall',v);e.currentTarget.querySelector('.tgl').classList.toggle('on',v);sfx.tap()};
   let armed=0;$(app,'#s-rst').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>4000){armed=Date.now();b.querySelector('span').innerHTML='Toca otra vez para borrarlo todo<small>No se puede deshacer</small>';b.classList.add('armed');sfx.bad();return}
     const keep=['arc_mute','arc_night','arc_flh'];Object.keys(localStorage).filter(k=>k.startsWith('arc_')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));toast('Progreso borrado');sfx.tap();go('')}};
 /* ===== Intro épica ===== */
@@ -269,6 +271,7 @@ const ACH=[
   ['k2048','Diez mil','Llega a 10.000 puntos en 2048',p=>store.get('2048best',0)>=10000],
   ['duo','Cara a cara','Prueba todos los juegos de Cara a cara',p=>ORDER.filter(x=>G[x]&&G[x].cat==='dos').every(x=>store.get('played',[]).includes(x))],
   ['night','Noctámbulo','Juega entre la una y las cinco de la madrugada',p=>!!p.night],
+  ['d3','Constante','Juega tres días seguidos',p=>(p.skbest||0)>=3],
   ['h1','Vuelo corto','Juega una hora en total',p=>p.total>=3600e3],
   ['h5','Transoceánico','Juega cinco horas en total',p=>p.total>=5*3600e3],
   ['fl','Facturado','Registra la duración de un vuelo',p=>p.flights>=1],
@@ -276,10 +279,10 @@ const ACH=[
 /* avisos en cola para que no se pisen */
 const NQ=[];let nBusy=false;
 const notify=(m,big)=>{NQ.push([m,big]);if(!nBusy)nNext()};
-const nNext=()=>{const it=NQ.shift();if(!it){nBusy=false;return}nBusy=true;if(it[1])A.celebrate(it[0]);else{sfx.good();toast(it[0])}setTimeout(nNext,2600)};
+const nNext=()=>{const it=NQ.shift();if(!it){nBusy=false;return}nBusy=true;if(it[1]&&(!A.cur||it[1]===2))A.celebrate(it[0]);else{sfx.good();toast(it[0])}setTimeout(nNext,2600)};
 const checkProg=(quiet)=>{const p=P(),d=today(p),ms=missions();let ch=false;
   ms.forEach(m=>{if(!d.done.includes(m.id)&&m.v(d)>=m.goal){d.done.push(m.id);p.mdone++;ch=true;if(!quiet)notify('Misión cumplida: '+m.t,false);
-    if(ms.every(x=>d.done.includes(x.id))){p.perfect++;if(!quiet)notify('¡Día perfecto! Tres de tres misiones',true)}}});
+    if(ms.every(x=>d.done.includes(x.id))){p.perfect++;if(!quiet)notify('¡Día perfecto! Tres de tres misiones',2)}}});
   ACH.forEach(([id,name,,fn])=>{if(!p.ach[id]){let ok=false;try{ok=fn(p)}catch(e){}if(ok){p.ach[id]=Date.now();ch=true;if(!quiet)notify('Logro: '+name,true)}}});
   if(ch)saveP(p);return p};
 A.on('win',()=>{const p=P(),d=today(p);p.wins++;d.wins++;const c=G[A.cur]&&G[A.cur].cat;if(c)d.wc[c]=(d.wc[c]||0)+1;saveP(p);setTimeout(checkProg,1200)});
@@ -292,7 +295,7 @@ const stopTick=()=>{clearInterval(tick);tick=null};
 const missionCard=(compact)=>{const p=checkProg(true),d=today(p),ms=missions(),n=ms.filter(m=>d.done.includes(m.id)).length;
   return `<section class="msn${n===3?' all':''}"><div class="msn-h"><b>Misiones de hoy</b><span>${n===3?'¡Día perfecto!':n+' de 3'}</span></div>${ms.map(m=>{const ok=d.done.includes(m.id),v=Math.min(m.goal,m.v(d));
     return `<button class="ms1${ok?' dn':''}" ${m.g?`data-g="${m.g}"`:m.f?`data-mf="${m.f}"`:''}><i class="mck">${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':''}</i><span>${m.t}</span><em>${v}/${m.goal}</em><u style="--p:${v/m.goal}"></u></button>`}).join('')}</section>`};
-const stamp=id=>{{const p=P(),d=today(p);if(!d.played.includes(id))d.played.push(id);if(!store.get('played',[]).includes(id))d.newg++;const h=new Date().getHours();if(h>=1&&h<5)p.night=1;saveP(p);setTimeout(checkProg,1500)}
+const stamp=id=>{{const p=P(),d=today(p);if(!d.played.includes(id))d.played.push(id);if(!store.get('played',[]).includes(id))d.newg++;const h=new Date().getHours();if(h>=1&&h<5)p.night=1;{const k=dayKey(),y=new Date(Date.now()-864e5),yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();if(p.skd!==k){p.skn=p.skd===yk?(p.skn||0)+1:1;p.skd=k;p.skbest=Math.max(p.skbest||0,p.skn)}}saveP(p);setTimeout(checkProg,1500)}
   const pl=store.get('played',[]);const r=store.get('recent',[]);store.set('recent',[id,...r.filter(x=>x!==id)].slice(0,8));
   if(pl.includes(id))return;const[before]=rankOf(pl.filter(x=>G[x]).length);pl.push(id);store.set('played',pl);const sd=store.get('stampd',{});sd[id]=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.','').toUpperCase();store.set('stampd',sd);const[after]=rankOf(pl.filter(x=>G[x]).length);
   setTimeout(()=>{if(after[1]!==before[1])notify('¡Nuevo rango: '+after[1]+'!',true);else notify('Nuevo sello en tu pasaporte · '+pl.length+' de '+ORDER.length,false)},900)};
@@ -342,7 +345,7 @@ app.addEventListener('click',e=>{const c=e.target.closest('.gc');if(c){sfx.tap()
 document.addEventListener('keydown',e=>{if(A.keyH)A.keyH(e)});
 const slapIn=()=>{const b=$(app,'#allg');if(b){b.classList.remove('slap');void b.offsetWidth;b.classList.add('slap')}};
 document.documentElement.classList.toggle('night',!!store.get('night',false));
-if(!hashId()&&!reduce()){slapNext=false;render();intro(slapIn)}else render();
+const introDay=new Date().toDateString();if(!hashId()&&!reduce()&&(store.get('introall',false)||store.get('introday','')!==introDay)){store.set('introday',introDay);slapNext=false;render();intro(slapIn)}else render();
 
 if('serviceWorker' in navigator){try{let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}
   const b=document.createElement('button');b.className='upd';b.innerHTML='<b>Nueva versión lista</b><span>Toca para actualizar</span>';b.onclick=()=>location.reload();document.body.appendChild(b)});}catch(e){}
