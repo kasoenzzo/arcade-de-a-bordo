@@ -160,7 +160,7 @@ G.p15={name:'Puzle 15',d:'Ordena los números deslizando fichas',p:'1',ac:'sun',
   mix()}};
 
 /* ===== Simón ===== */
-G.simon={name:'Simón',d:'Repite la secuencia de luces y sonidos',p:'1',ac:'jade',cat:'mente',
+G.simon={name:'Eco de colores',d:'Repite la secuencia de luces y sonidos',p:'1',ac:'jade',cat:'mente',
   help:'Mira y escucha la secuencia, luego repítela tocando los colores. Cada ronda añade uno más y va más rápido.',
   rec:()=>{const b=store.get('simonbest',0);return b?'Récord ronda '+b:''},
   mount(el){

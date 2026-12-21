@@ -131,7 +131,7 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres de la pirámide',p:
 /* ===== Spider ===== */
 const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
 const cardHTML=(c,loc,style)=>!c.u?`<div class="cd dn" ${loc?`data-loc="${loc}"`:''} style="${style||''}"></div>`:`<div class="cd${red(c)?' r':''}" ${loc?`data-loc="${loc}"`:''} style="${style||''}">${RK[c.r]}<span class="s">${SU[c.s]}</span><span class="c">${SU[c.s]}</span></div>`;
-G.spider={name:'Spider',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac:'lilac',cat:'cartas',
+G.spider={name:'Araña',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac:'lilac',cat:'cartas',
   help:'Puedes poner cualquier carta sobre otra de valor superior, pero solo se mueven juntas las escaleras del mismo palo. Completa una escalera de Rey a As y se retira sola. Toca el mazo para repartir una carta en cada columna (no puede haber columnas vacías).',
   rec:()=>{const n=store.get('spwins',0);return n?n+' ganadas':''},
   mount(el){
@@ -150,7 +150,7 @@ G.spider={name:'Spider',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac
     for(let k=0;k<10&&dest<0;k++){if(k===i)continue;const q=s.tb[k];if(q.length&&q[q.length-1].r===c.r+1)dest=k}
     if(dest<0&&j>0)for(let k=0;k<10&&dest<0;k++){if(k!==i&&!s.tb[k].length)dest=k}
     if(dest<0)return false;hist.push(JSON.stringify(s));s.tb[dest].push(...p.splice(j));flip();s.moves++;sfx.move();clear(dest);check();return true};
-  const check=()=>{if(s.done.length===8&&!s.won){s.won=true;store.set('spwins',store.get('spwins',0)+1);win('¡Spider completado!')}};
+  const check=()=>{if(s.done.length===8&&!s.won){s.won=true;store.set('spwins',store.get('spwins',0)+1);win('¡Araña completado!')}};
   const dealRow=()=>{if(!s.stock.length)return;if(s.tb.some(p=>!p.length)){toast('Rellena las columnas vacías antes de repartir');A.buzz(30);return}
     hist.push(JSON.stringify(s));s.tb.forEach(p=>{const c=s.stock.pop();c.u=true;p.push(c)});s.moves++;sfx.move();for(let k=0;k<10;k++)clear(k);check();draw()};
   const draw=()=>{store.set('sv_spider',s&&!s.won?{s,suits}:null);const g=3,Wd=fe.clientWidth-10,cw=Math.floor((Wd-9*g)/10),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');

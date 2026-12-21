@@ -33,7 +33,7 @@ G.ttt={name:'Tres en raya',d:'Rápido, contra la máquina o a dos',p:'1–2',ac:
   newRound();return()=>clearTimeout(timer)}};
 
 /* ===== Conecta 4 ===== */
-G.c4={name:'Conecta 4',d:'Cuatro fichas en línea gana',p:'1–2',ac:'sun',cat:'dos',
+G.c4={name:'Cuatro en línea',d:'Cuatro fichas en línea gana',p:'1–2',ac:'sun',cat:'dos',
   help:'Toca una columna para dejar caer tu ficha. Gana quien alinee cuatro en horizontal, vertical o diagonal.',
   rec:()=>{const s=store.get('c4sc',null);return s&&(s[1]||s[2])?`${s[1]} – ${s[2]}`:''},
   mount(el){

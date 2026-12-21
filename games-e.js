@@ -82,7 +82,7 @@ const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','1
 const cardHTML=(c,loc,style)=>c.u===false?`<div class="cd dn" ${loc?`data-loc="${loc}"`:''} style="${style||''}"></div>`:`<div class="cd${red(c)?' r':''}" ${loc?`data-loc="${loc}"`:''} style="${style||''}">${RK[c.r]}<span class="s">${SU[c.s]}</span><span class="c">${SU[c.s]}</span></div>`;
 
 /* ===== FreeCell ===== */
-G.free={name:'FreeCell',d:'Solitario de pura lógica: casi siempre se puede ganar',p:'1',ac:'jade',cat:'cartas',
+G.free={name:'Celdas libres',d:'Solitario de pura lógica: casi siempre se puede ganar',p:'1',ac:'jade',cat:'cartas',
   help:'Todas las cartas están a la vista. Toca una carta para moverla: irá a las pilas de palo, a una columna (alternando colores) o a una de las cuatro celdas libres. Puedes mover escaleras si tienes huecos libres.',
   rec:()=>{const n=store.get('fcwins',0);return n?n+' ganadas':''},
   mount(el){
@@ -99,7 +99,7 @@ G.free={name:'FreeCell',d:'Solitario de pura lógica: casi siempre se puede gana
       const safe=c=>c.r<=2||(red(c)?lowBlack>=c.r-1:lowRed>=c.r-1);
       for(let k=0;k<8;k++){const p=s.tb[k];if(!p.length)continue;const c=p[p.length-1],f=canF(c);if(f>=0&&safe(c)){s.fd[f].push(p.pop());moved=true}}
       for(let k=0;k<4;k++){const c=s.cells[k];if(!c)continue;const f=canF(c);if(f>=0&&safe(c)){s.fd[f].push(c);s.cells[k]=null;moved=true}}}};
-  const after=()=>{s.moves++;autoF();if(s.fd.every(p=>p.length===13)&&!s.won){s.won=true;store.set('fcwins',store.get('fcwins',0)+1);win('¡FreeCell resuelto!')}draw()};
+  const after=()=>{s.moves++;autoF();if(s.fd.every(p=>p.length===13)&&!s.won){s.won=true;store.set('fcwins',store.get('fcwins',0)+1);win('¡Celdas libres resuelto!')}draw()};
   const tryMove=src=>{const snap=JSON.stringify(s);
     if(src.t==='c'){const c=s.cells[src.i];if(!c)return false;let f=canF(c);if(f>=0){s.fd[f].push(c);s.cells[src.i]=null}
       else{let k=[...Array(8).keys()].find(k=>s.tb[k].length&&onT(c,k));if(k==null)k=[...Array(8).keys()].find(k=>!s.tb[k].length);if(k==null)return false;s.tb[k].push(c);s.cells[src.i]=null}

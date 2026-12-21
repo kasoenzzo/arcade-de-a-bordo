@@ -1,0 +1,8 @@
+{
+  "appId": "es.arcadedeabordo.app",
+  "appName": "Arcade de a bordo",
+  "webDir": "www",
+  "backgroundColor": "#0f3d3a",
+  "ios": { "contentInset": "never", "scrollEnabled": true },
+  "android": { "backgroundColor": "#0f3d3a" }
+}

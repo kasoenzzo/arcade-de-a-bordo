@@ -35,7 +35,7 @@ G.stack={name:'Torre',d:'Apila bloques al milímetro: lo que sobra, cae',p:'1',a
   reset();raf=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(raf);ro.disconnect()}}};
 
 /* ===== Asteroides ===== */
-G.ast={name:'Asteroides',d:'Gira, acelera y dispara en el espacio',p:'1',ac:'lilac',cat:'arcade',
+G.ast={name:'Meteoritos',d:'Gira, acelera y dispara en el espacio',p:'1',ac:'lilac',cat:'arcade',
   help:'Usa los botones: girar a izquierda y derecha, acelerar y disparar (puedes mantenerlos pulsados). Las rocas grandes se parten en otras más pequeñas. Cuidado con los choques.',
   rec:()=>{const b=store.get('astbest',0);return b?'Récord '+fmt(b):''},
   mount(el){
@@ -73,7 +73,7 @@ G.ast={name:'Asteroides',d:'Gira, acelera y dispara en el espacio',p:'1',ac:'lil
   reset();raf=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(raf);ro.disconnect();removeEventListener('keyup',ku)}}};
 
 /* ===== Pong ===== */
-G.pong={name:'Pong',d:'El clásico, cara a cara en la misma pantalla',p:'1–2',ac:'sky',cat:'dos',
+G.pong={name:'Rebote',d:'Tenis de pala, cara a cara en la misma pantalla',p:'1–2',ac:'sky',cat:'dos',
   help:'Cada jugador mueve su pala arrastrando el dedo por su mitad de la pantalla. La pelota acelera con cada golpe. Gana quien llegue a 7.',
   rec:()=>{const n=store.get('pongwins',0);return n?n+' ganadas':''},
   mount(el){
@@ -155,7 +155,7 @@ const SOKO=[["#####","#@$.#","#####"],["  #####","  #   #","### # #","# $  .#","
  ["  ####","###  #","#@ $ #","# $ .#","#.   #","######"],["#######","#.  ..#","# $$$ #","#  @  #","#     #","#######"],["########","#   #  #","# $  $ #","#  ##  #","#. @  .#","########"],
  [" ######"," #    #","## ## #","#@ $ .##","# $$.. #","#   #  #","########"],["########","#  .   #","# $$$$ #","#. .@. #","########"],["  ####  ","  #..#  ","### .## ","#  $  # ","# $$ @# ","#     # ","####### "],
  ["########","#..    #","#..$ $ #","### $$ #","  #  @ #","  ######"],["#######","#  .  #","# $#$ #","#. @ .#","# $#$ #","#  .  #","#######"]];
-G.soko={name:'Sokoban',d:'Empuja las cajas hasta sus sitios',p:'1',ac:'sun',cat:'puzles',
+G.soko={name:'Almacén',d:'Empuja las cajas hasta sus sitios',p:'1',ac:'sun',cat:'puzles',
   help:'Desliza o usa los botones para mover al mozo. Solo puede empujar las cajas, nunca tirar de ellas, y de una en una. Coloca todas las cajas sobre las marcas. Si te atascas, deshaz o reinicia.',
   rec:()=>{const n=store.get('sokolv',0);return n?n+' de '+SOKO.length+' niveles':''},
   mount(el){

@@ -103,7 +103,7 @@ G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido, contra la máquina o 
   newGame();return()=>clearTimeout(timer)}};
 
 /* ===== Air hockey ===== */
-G.hockey={name:'Air hockey',d:'Cara a cara con el móvil en la mesa',p:'1–2',ac:'sky',cat:'dos',
+G.hockey={name:'Hockey de mesa',d:'Cara a cara con el móvil en la mesa',p:'1–2',ac:'sky',cat:'dos',
   help:'Pon el móvil plano entre los dos. Cada jugador mueve su mazo con el dedo en su mitad de la pantalla. Marca en la portería contraria. Gana quien llegue a 7. También puedes jugar contra la máquina.',
   rec:()=>{const n=store.get('hkwins',0);return n?n+' ganadas':''},
   mount(el){
