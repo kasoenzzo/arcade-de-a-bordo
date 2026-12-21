@@ -9,7 +9,7 @@ G.drafts={name:'Damas',d:'Captura obligatoria y saltos encadenados',p:'1–2',ac
   help:'Las piezas avanzan en diagonal. Si puedes capturar, debes hacerlo, y puedes encadenar saltos. Al llegar al fondo, la pieza se corona y puede moverse hacia atrás (una casilla). Gana quien deja al rival sin piezas o sin movimientos.',
   rec:()=>{const n=store.get('dmwins',0);return n?n+' ganadas':''},
   mount(el){
-  let mode=store.get('dmmode','cpu'),b,turn,sel=-1,ms=[],over=false,timer,plies=0;
+  let mode=store.get('dmmode','cpu'),b,turn,sel=-1,ms=[],over=false,timer,plies=0,hist=[];
   const own=(p,s)=>p&&p.toLowerCase()===s,K=p=>p==='R'||p==='W';
   const dirs=p=>K(p)?[[-1,-1],[-1,1],[1,-1],[1,1]]:p==='r'?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
   const on=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
@@ -27,26 +27,27 @@ G.drafts={name:'Damas',d:'Captura obligatoria y saltos encadenados',p:'1–2',ac
     let v=1e9;for(const m of M){v=Math.min(v,mm(apply(bd,m),'w',d-1,a,bt));bt=Math.min(bt,v);if(a>=bt)break}return v};
   const lvD={1:2,2:4,3:6};let lv=store.get('dmlv','2');
   el.innerHTML=head('',chip('rc','Rojas',12)+chip('wc','Blancas',12))+seg('mode',MODE,mode)+`<div id="lvw"></div><div class="shell"><div class="dm" id="db"></div></div>
-    <div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
+    <div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const lvUI=()=>{$(el,'#lvw').innerHTML=mode==='cpu'?seg('lv',[['1','Fácil'],['2','Normal'],['3','Difícil']],lv):''};
-  const newGame=()=>{clearTimeout(timer);b=Array(64).fill('');for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]='w';else if(r>4)b[i]='r'}}turn='r';sel=-1;over=false;plies=0;ms=moves(b,turn);draw()};
-  const nm=s=>mode==='cpu'?(s==='r'?'Tú':'La máquina'):(s==='r'?'Rojas':'Blancas');
-  const draw=()=>{const tg=new Map();if(sel>=0)ms.filter(m=>m.path[0]===sel).forEach(m=>tg.set(m.path[m.path.length-1],m));const movable=new Set(ms.map(m=>m.path[0]));
+  const newGame=()=>{clearTimeout(timer);b=Array(64).fill('');for(let i=0;i<64;i++){const r=i>>3,c=i&7;if((r+c)%2){if(r<3)b[i]='w';else if(r>4)b[i]='r'}}turn='r';sel=-1;over=false;plies=0;hist=[];ms=moves(b,turn);draw()};
+  const nm=s=>mode==='cpu'?(s==='r'?'Tú':'La máquina'):(s==='r'?A.P(1,'Rojas'):A.P(2,'Blancas'));
+  const draw=()=>{store.set('sv_dm',over?null:{b,turn,plies,mode});const un=$(el,'#un');if(un)un.disabled=!hist.length||(mode==='cpu'&&turn==='w');const tg=new Map();if(sel>=0)ms.filter(m=>m.path[0]===sel).forEach(m=>tg.set(m.path[m.path.length-1],m));const movable=new Set(ms.map(m=>m.path[0]));
     $(el,'#db').innerHTML=b.map((p,i)=>{const r=i>>3,c=i&7,dk=(r+c)%2,cl=[dk?'dk':'lt'];if(i===sel)cl.push('sel');if(tg.has(i))cl.push('tg');
       if(!over&&p&&movable.has(i)&&(mode==='2p'||turn==='r'))cl.push('can');
       return `<button data-i="${i}" class="${cl.join(' ')}" ${dk?'':'tabindex="-1" aria-hidden="true"'}>${p?`<i class="pc ${p.toLowerCase()}${K(p)?' k':''}"></i>`:''}</button>`}).join('');
     $(el,'#rc').textContent=b.filter(p=>own(p,'r')).length;$(el,'#wc').textContent=b.filter(p=>own(p,'w')).length;
     $(el,'#st').textContent=over?(ms.length?'Tablas':`${nm(turn==='r'?'w':'r')} ${mode==='cpu'&&turn==='w'?'ganas':'gana'}`):(mode==='cpu'&&turn==='w'?'La máquina piensa…':`Turno: ${nm(turn)}${ms[0]&&ms[0].caps.length?' · captura obligatoria':''}`)};
-  const play=m=>{b=apply(b,m);m.caps.length?sfx.pop():sfx.move();turn=turn==='r'?'w':'r';sel=-1;plies++;ms=moves(b,turn);
-    if(!ms.length||plies>300){over=true;draw();if(!ms.length){const rw=turn==='w';if(mode==='cpu'&&rw)store.set('dmwins',store.get('dmwins',0)+1);result(mode,rw||mode==='2p',mode==='cpu'?(rw?'¡Ganas!':'Gana la máquina'):`¡Ganan las ${rw?'rojas':'blancas'}!`)}else toast('Tablas');return}
+  const play=m=>{if(mode==='2p'||turn==='r')hist.push({b:b.slice(),turn,plies});b=apply(b,m);m.caps.length?sfx.pop():sfx.move();turn=turn==='r'?'w':'r';sel=-1;plies++;ms=moves(b,turn);
+    if(!ms.length||plies>300){over=true;draw();if(!ms.length){const rw=turn==='w';if(mode==='cpu'&&rw)store.set('dmwins',store.get('dmwins',0)+1);(mode==='2p'&&A.duel(rw?1:2)),result(mode,rw||mode==='2p',mode==='cpu'?(rw?'¡Ganas!':'Gana la máquina'):`¡Ganan las ${rw?'rojas':'blancas'}!`)}else toast('Tablas');return}
     draw();if(mode==='cpu'&&turn==='w'){clearTimeout(timer);timer=setTimeout(()=>{let bm=ms[0],bv=-1e9;for(const m2 of shuf(ms.slice())){const v=mm(apply(b,m2),'r',lvD[lv]-1,-1e9,1e9)+Math.random()*(lv==='1'?60:3);if(v>bv){bv=v;bm=m2}}play(bm)},250)}};
   $(el,'#db').onclick=e=>{const x=e.target.closest('button');if(!x||over||(mode==='cpu'&&turn==='w'))return;const i=+x.dataset.i;
     const m=ms.find(m=>m.path[0]===sel&&m.path[m.path.length-1]===i);if(m){play(m);return}
     if(ms.some(m=>m.path[0]===i)){sel=i;sfx.tap()}else{sel=-1;if(own(b[i],turn)){toast(ms[0]&&ms[0].caps.length?'Tienes una captura obligatoria':'Esa pieza no puede moverse');A.buzz(20)}}draw()};
   $(el,'#nw').onclick=newGame;
+  $(el,'#un').onclick=()=>{const h=hist.pop();if(!h)return;clearTimeout(timer);b=h.b;turn=h.turn;plies=h.plies;over=false;sel=-1;ms=moves(b,turn);sfx.tap();draw()};
   $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('dmmode',mode);segOn(el,'mode',mode);lvUI();newGame()};
   $(el,'#lvw').onclick=e=>{const x=e.target.closest('button');if(!x)return;lv=x.dataset.v;store.set('dmlv',lv);segOn(el,'lv',lv)};
-  lvUI();newGame();return()=>clearTimeout(timer)}};
+  lvUI();(()=>{const v=store.get('sv_dm',null);if(v&&v.b&&v.mode===mode){b=v.b;turn=v.turn;plies=v.plies||0;sel=-1;over=false;hist=[];ms=moves(b,turn);draw();toast('Partida recuperada');if(mode==='cpu'&&turn==='w'){ms.length&&setTimeout(()=>{if(turn==='w'&&!over){let bm=ms[0],bv=-1e9;for(const m2 of ms){const v2=mm(apply(b,m2),'r',lvD[lv]-1,-1e9,1e9);if(v2>bv){bv=v2;bm=m2}}play(bm)}},400)}}else newGame()})();return()=>clearTimeout(timer)}};
 
 /* ===== Hundir la flota ===== */
 G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido, contra la máquina o a dos',p:'1–2',ac:'sky',cat:'estrategia',
@@ -68,7 +69,7 @@ G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido, contra la máquina o 
     if(hit&&s)cl.push(sunk(f,s)?'sk':'ht');else if(hit)cl.push('ms');else if(show&&s)cl.push('sh');
     return `<button data-i="${i}" class="${cl.join(' ')}" ${hit||show?'tabindex="-1"':''} aria-label="${'ABCDEFGH'[i/N|0]}${i%N+1}">${hit&&s?'<i></i>':hit?'<b></b>':''}</button>`}).join('')}</div>`;
   el.innerHTML=head('',`<span id="chp"></span>`)+seg('mode',[['cpu','Contra la máquina'],['2p','Dos jugadores']],mode)+`<div id="fz"></div>`;
-  const fz=$(el,'#fz'),nm=p=>mode==='cpu'?(p?'La máquina':'Tú'):'Jugador '+(p+1);
+  const fz=$(el,'#fz'),nm=p=>mode==='cpu'?(p?'La máquina':'Tú'):A.P(p+1);
   const chips=()=>{$(el,'#chp').innerHTML=mode==='cpu'?chip('el','Barcos rivales',left(F[1]))+chip('ml','Tus barcos',left(F[0])):`<div class="chip${turn===0&&ph==='play'?' hgon':''}"><b>${left(F[0])}</b><span>Barcos J1</span></div><div class="chip${turn===1&&ph==='play'?' hgon':''}"><b>${left(F[1])}</b><span>Barcos J2</span></div>`};
   const newGame=()=>{clearTimeout(timer);F=[place(),place()];turn=0;over=false;started=false;ready=[false,false];ph=mode==='cpu'?'play':'setup';render(mode==='cpu'?'Dispara al mar enemigo':'')};
   const render=m=>{chips();
@@ -88,7 +89,7 @@ G.fleet={name:'Hundir la flota',d:'Agua, tocado y hundido, contra la máquina o 
     if(!left(me)){over=true;sfx.lose();render('La máquina ha hundido tu flota');toast('Gana la máquina');return}
     if(r==='agua'){sfx.tap();turn=0;render('La máquina falló. Tu turno.')}else{r==='hundido'?sfx.bad():sfx.move();A.buzz(60);render(r==='hundido'?'¡Te han hundido un barco!':'¡Te han tocado!');timer=setTimeout(cpu,700)}};
   const shoot=i=>{const en=F[1-(mode==='cpu'?0:turn)];if(en.shots.has(i))return;started=true;const r=fire(en,i);
-    if(!left(en)){over=true;if(mode==='cpu'){store.set('flwins',store.get('flwins',0)+1);render('¡Has hundido toda la flota!');win('¡Victoria naval!')}else{render(`¡${nm(turn)} hunde toda la flota!`);win(`¡Gana ${nm(turn)}!`)}return}
+    if(!left(en)){over=true;if(mode==='cpu'){store.set('flwins',store.get('flwins',0)+1);render('¡Has hundido toda la flota!');win('¡Victoria naval!')}else{A.duel(turn+1);render(`¡${nm(turn)} hunde toda la flota!`);win(`¡Gana ${nm(turn)}!`)}return}
     if(r==='agua'){sfx.tap();if(mode==='cpu'){turn=1;render('Agua. Dispara la máquina…');timer=setTimeout(cpu,800)}else{ph='pass';render('Agua. Pasa el turno.')}}
     else{r==='hundido'?sfx.win():sfx.pop();render(r==='hundido'?'¡Hundido! Sigue disparando.':'¡Tocado! Sigue disparando.')}};
   fz.onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -123,7 +124,7 @@ G.hockey={name:'Air hockey',d:'Cara a cara con el móvil en la mesa',p:'1–2',a
   const cpu=dt=>{const def=Q.y>H/2||Q.vy>2;if(def){P2.tx=W/2+(Q.x-W/2)*.55;P2.ty=55}else{P2.tx=Q.x;P2.ty=Q.y-8}
     const sp=4.2,dx=P2.tx-P2.x,dy=P2.ty-P2.y,d=Math.hypot(dx,dy);if(d>sp*dt){P2.tx=P2.x+dx/d*sp*dt;P2.ty=P2.y+dy/d*sp*dt}};
   const goal=k=>{sc[k]++;A.buzz(80);if(sc[k]>=TO){state='end';msg=mode==='cpu'?(k===0?'¡Ganas! Toca para jugar otra vez.':'Gana la máquina. Toca para repetir.'):`¡Gana el jugador de ${k===0?'abajo':'arriba'}! Toca para repetir.`;
-      if(mode==='cpu'&&k===0)store.set('hkwins',store.get('hkwins',0)+1);if(mode==='cpu'&&k===1){sfx.lose();toast('Gana la máquina')}else win(mode==='cpu'?'¡Victoria!':`¡Gana ${k===0?'abajo':'arriba'}!`)}else{sfx.good();serve(k)}ui()};
+      if(mode==='cpu'&&k===0)store.set('hkwins',store.get('hkwins',0)+1);if(mode==='cpu'&&k===1){sfx.lose();toast('Gana la máquina')}else{if(mode!=='cpu')A.duel(k===0?1:2);win(mode==='cpu'?'¡Victoria!':`¡Gana ${k===0?A.P(1,'abajo'):A.P(2,'arriba')}!`)}}else{sfx.good();serve(k)}ui()};
   const step=dt=>{if(state!=='play')return;if(mode==='cpu')cpu(dt);movePaddle(P1,false,dt);movePaddle(P2,true,dt);if(pause>0){pause-=dt;return}
     Q.x+=Q.vx*dt;Q.y+=Q.vy*dt;Q.vx*=Math.pow(.996,dt);Q.vy*=Math.pow(.996,dt);hit(P1);hit(P2);
     if(Q.x<QR){Q.x=QR;Q.vx=Math.abs(Q.vx)*.9;sfx.tap()}if(Q.x>W-QR){Q.x=W-QR;Q.vx=-Math.abs(Q.vx)*.9;sfx.tap()}

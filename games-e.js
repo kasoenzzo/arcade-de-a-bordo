@@ -110,7 +110,7 @@ G.free={name:'FreeCell',d:'Solitario de pura lógica: casi siempre se puede gana
     if(j>0)for(let k=0;k<8;k++){if(k===src.i||s.tb[k].length||seq.length>cap(true))continue;hist.push(snap);s.tb[k].push(...p.splice(j));sfx.move();after();return true}
     if(seq.length===1){const e=s.cells.indexOf(null);if(e>=0){hist.push(snap);s.cells[e]=p.pop();sfx.tap();after();return true}}
     return false};
-  const draw=()=>{const g=4,Wd=fe.clientWidth-12,cw=Math.floor((Wd-7*g)/8),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');fe.style.setProperty('--g',g+'px');
+  const draw=()=>{store.set('sv_free',s&&!s.won?{s}:null);const g=4,Wd=fe.clientWidth-12,cw=Math.floor((Wd-7*g)/8),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');fe.style.setProperty('--g',g+'px');
     $(el,'#tr').innerHTML=s.cells.map((c,i)=>`<div class="pile" data-loc="c,${i}">${c?cardHTML(c,'c,'+i,'top:0'):''}</div>`).join('')+s.fd.map((p,i)=>`<div class="pile fd" data-s="${SU[[0,1,2,3][i]]}">${p.length?cardHTML(p[p.length-1],'','top:0'):''}</div>`).join('');
     let maxH=ch,cols='';s.tb.forEach((p,i)=>{let off=ch*.27;const lim=ch*6.2;if(p.length>1&&(p.length-1)*off>lim)off=Math.max(ch*.15,lim/(p.length-1));
       cols+=`<div class="pile" style="position:absolute;left:${i*(cw+g)}px;width:${cw}px;top:0;box-shadow:${p.length?'none':''}">${p.map((c,j)=>cardHTML(c,`t,${i},${j}`,`top:${j*off}px;z-index:${j}`)).join('')}</div>`;maxH=Math.max(maxH,(p.length-1)*off+ch)});
@@ -120,7 +120,7 @@ G.free={name:'FreeCell',d:'Solitario de pura lógica: casi siempre se puede gana
     if(L[0]==='c')ok=tryMove({t:'c',i:+L[1]});else if(L[0]==='t')ok=tryMove({t:'t',i:+L[1],j:+L[2]});else return;
     if(!ok){t.classList.remove('no-go');void t.offsetWidth;t.classList.add('no-go');A.buzz(20)}};
   $(el,'#un').onclick=()=>{if(!hist.length)return;s=JSON.parse(hist.pop());sfx.tap();draw()};$(el,'#nw').onclick=deal;
-  const ro=new ResizeObserver(()=>draw());deal();ro.observe(fe);return()=>ro.disconnect()}};
+  const ro=new ResizeObserver(()=>draw());(()=>{const v=store.get('sv_free',null);if(v&&v.s&&!v.s.won){s=v.s;hist=[];draw();toast('Partida recuperada')}else deal()})();ro.observe(fe);return()=>ro.disconnect()}};
 
 /* ===== 21 ===== */
 G.bj={name:'21',d:'Acércate a 21 sin pasarte, contra la banca',p:'1',ac:'red',cat:'cartas',
@@ -171,13 +171,13 @@ G.dice={name:'Cinco dados',d:'Tira, guarda y apunta: el clásico de dados',p:'1�
   const pip={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
   const draw=()=>{$(el,'#dc').innerHTML=d.map((v,i)=>`<button class="die${held[i]?' held':''}${rolling&&!held[i]?' roll':''}" data-i="${i}" aria-label="Dado ${v}${held[i]?', guardado':''}" ${rolls?'':'disabled'}>${[...Array(9)].map((_,k)=>`<i style="${pip[v].includes(k)?'':'visibility:hidden'}"></i>`).join('')}</button>`).join('');
     $(el,'#rl').disabled=over||rolls>=3;$(el,'#rl').textContent=rolls?`Tirar (${3-rolls})`:'Tirar';
-    $(el,'#st').textContent=over?(np===1?`Fin: ${total(P[0])} puntos`:total(P[0])===total(P[1])?'¡Empate!':`¡Gana el jugador ${total(P[0])>total(P[1])?1:2}!`):(np>1?`Jugador ${cur+1}: `:'')+(rolls?'Guarda dados o elige casilla':'Pulsa «Tirar»');
+    $(el,'#st').textContent=over?(np===1?`Fin: ${total(P[0])} puntos`:total(P[0])===total(P[1])?'¡Empate!':`¡Gana ${A.P(total(P[0])>total(P[1])?1:2)}!`):(np>1?`${A.P(cur+1)}: `:'')+(rolls?'Guarda dados o elige casilla':'Pulsa «Tirar»');
     $(el,'#yt').innerHTML=`<div class="yr yh"><span></span>${P.map((_,i)=>`<b class="${i===cur&&!over?'on':''}">${np>1?'J'+(i+1):'Puntos'}</b>`).join('')}</div>`+CAT.map(([k,n],ix)=>`${ix===6?`<div class="yr ys"><span>Premio (63+)</span>${P.map(p=>`<b>${upper(p)>=63?35:upper(p)+'/63'}</b>`).join('')}</div>`:''}<div class="yr"><span>${n}</span>${P.map((p,i)=>{const done=p[k]!=null,can=!over&&i===cur&&rolls&&!done;return `<button data-k="${k}" class="${done?'dn':can?'pv':''}" ${can?'':'disabled'}>${done?p[k]:can?score(k,d):''}</button>`}).join('')}</div>`).join('')+
       `<div class="yr yt"><span>Total</span>${P.map(p=>`<b>${total(p)}</b>`).join('')}</div>`};
   $(el,'#rl').onclick=()=>{if(rolls>=3||over)return;rolls++;rolling=1;sfx.move();let n=0;const it=setInterval(()=>{d=d.map((v,i)=>held[i]?v:1+Math.random()*6|0);draw();if(++n>6){clearInterval(it);rolling=0;draw()}},55)};
   $(el,'#dc').onclick=e=>{const b=e.target.closest('button');if(!b||!rolls||over)return;held[+b.dataset.i]^=1;sfx.tap();draw()};
   $(el,'#yt').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=b.dataset.k;P[cur][k]=score(k,d);sfx.pop();
-    if(P.every(p=>Object.keys(p).length===13)){over=true;const best=Math.max(...P.map(total));if(np===1){const nr=record('dicebest',total(P[0]));win(nr?'¡Récord: '+total(P[0])+'!':'¡Partida terminada!')}else win('¡Partida terminada!');draw();return}
+    if(P.every(p=>Object.keys(p).length===13)){over=true;const best=Math.max(...P.map(total));if(np===1){const nr=record('dicebest',total(P[0]));win(nr?'¡Récord: '+total(P[0])+'!':'¡Partida terminada!')}else{const a=total(P[0]),b2=total(P[1]);if(a!==b2)A.duel(a>b2?1:2);win(a===b2?'¡Empate!':`¡Gana ${A.P(a>b2?1:2)}!`)}draw();return}
     cur=(cur+1)%np;turn()};
   $(el,'[data-seg=np]').onclick=e=>{const b=e.target.closest('button');if(!b)return;np=+b.dataset.v;store.set('dicenp',np);segOn(el,'np',b.dataset.v);newGame()};
   $(el,'#nw').onclick=newGame;newGame()}};
@@ -266,25 +266,25 @@ G.gomoku={name:'Cinco en raya',d:'Alinea cinco piedras antes que el rival',p:'1�
   rec:()=>{const n=store.get('gkwins',0);return n?n+' ganadas':''},
   mount(el){
   const N=13,DR=[[0,1],[1,0],[1,1],[1,-1]];let mode=store.get('gkmode','cpu'),b,turn,over,lastK,winLine,timer,ghost=-1,hist=[];
-  el.innerHTML=seg('mode',MODE,mode)+`<div class="shell"><div class="gk" id="gb" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
+  el.innerHTML=seg('mode',MODE,mode)+`<div id="lvw"></div>`+`<div class="shell"><div class="gk" id="gb" style="grid-template-columns:repeat(${N},minmax(0,1fr))"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const at=(r,c)=>r>=0&&r<N&&c>=0&&c<N?b[r*N+c]:-1;
   const line=(k,p)=>{const r=k/N|0,c=k%N;for(const[dr,dc]of DR){const cells=[k];for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(at(rr,cc)===p){cells.push(rr*N+cc);rr+=dr*s;cc+=dc*s}}if(cells.length>=5)return cells}return null};
   const val=(k,p)=>{const r=k/N|0,c=k%N;let t=0;for(const[dr,dc]of DR){let n=1,open=0;for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;while(at(rr,cc)===p){n++;rr+=dr*s;cc+=dc*s}if(at(rr,cc)===0)open++}
       t+=n>=5?1e6:n===4?(open===2?1e5:open?1e4:0):n===3?(open===2?5e3:open?400:0):n===2?(open===2?200:open?40:0):open===2?10:1}return t};
-  const cpu=()=>{let bk=-1,bv=-1;const has=b.some(Boolean);for(let k=0;k<N*N;k++){if(b[k])continue;const r=k/N|0,c=k%N;let near=!has&&k===(N*N>>1);
+let lv=store.get('gklv','2');const lvUI=()=>{const w=$(el,'#lvw');w.innerHTML=mode==='cpu'?seg('lv',[['1','Fácil'],['2','Normal'],['3','Difícil']],lv):'';const s2=w.querySelector('[data-seg=lv]');if(s2)s2.onclick=e=>{const x=e.target.closest('button');if(!x)return;lv=x.dataset.v;store.set('gklv',lv);segOn(el,'lv',lv);sfx.tap()}};  const cpu=()=>{let bk=-1,bv=-1;const has=b.some(Boolean);for(let k=0;k<N*N;k++){if(b[k])continue;const r=k/N|0,c=k%N;let near=!has&&k===(N*N>>1);
       if(has)for(let dr=-2;dr<=2&&!near;dr++)for(let dc=-2;dc<=2;dc++)if(at(r+dr,c+dc)>0){near=true;break}if(!near)continue;
-      const v=val(k,2)*1.05+val(k,1)+Math.random()*3;if(v>bv){bv=v;bk=k}}if(bk<0)bk=N*N>>1;play(bk)};
-  const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):(p===1?'Negras':'Blancas');
+      const v=val(k,2)*(lv==='3'?1.1:1.05)+val(k,1)*(lv==='1'?.45:lv==='3'?1.15:1)+Math.random()*(lv==='1'?60:lv==='3'?1:3);if(v>bv){bv=v;bk=k}}if(bk<0)bk=N*N>>1;play(bk)};
+  const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):(p===1?A.P(1,'Negras'):A.P(2,'Blancas'));
   const newGame=()=>{clearTimeout(timer);b=Array(N*N).fill(0);turn=1;over=false;lastK=-1;winLine=null;ghost=-1;hist=[];draw()};
   const play=k=>{if(over||b[k])return;hist.push(k);ghost=-1;b[k]=turn;lastK=k;sfx.tap();const w=line(k,turn);
-    if(w){over=true;winLine=w;if(mode==='cpu'&&turn===1)store.set('gkwins',store.get('gkwins',0)+1);result(mode,turn===1||mode==='2p',mode==='cpu'?(turn===1?'¡Cinco en raya!':'Gana la máquina'):`¡Ganan las ${turn===1?'negras':'blancas'}!`)}
+    if(w){over=true;winLine=w;if(mode==='cpu'&&turn===1)store.set('gkwins',store.get('gkwins',0)+1);(mode==='2p'&&A.duel(turn)),result(mode,turn===1||mode==='2p',mode==='cpu'?(turn===1?'¡Cinco en raya!':'Gana la máquina'):`¡Ganan las ${turn===1?'negras':'blancas'}!`)}
     else if(!b.includes(0))over=true;else turn=3-turn;draw();if(!over&&mode==='cpu'&&turn===2){clearTimeout(timer);timer=setTimeout(cpu,300)}};
-  const draw=()=>{const wl=new Set(winLine||[]);$(el,'#gb').innerHTML=b.map((p,k)=>{const r=k/N|0,c=k%N;return `<button data-k="${k}" class="${r===0?'t ':''}${r===N-1?'b ':''}${c===0?'l ':''}${c===N-1?'r ':''}${wl.has(k)?'w':''}" aria-label="Fila ${r+1}, columna ${c+1}">${p?`<i class="st s${p}${k===lastK?' lm':''}"></i>`:k===ghost?`<i class="st s${turn} gh"></i>`:''}</button>`}).join('');
+  const draw=()=>{store.set('sv_gk',over?null:{b,turn,hist,mode});const wl=new Set(winLine||[]);$(el,'#gb').innerHTML=b.map((p,k)=>{const r=k/N|0,c=k%N;return `<button data-k="${k}" class="${r===0?'t ':''}${r===N-1?'b ':''}${c===0?'l ':''}${c===N-1?'r ':''}${wl.has(k)?'w':''}" aria-label="Fila ${r+1}, columna ${c+1}">${p?`<i class="st s${p}${k===lastK?' lm':''}"></i>`:k===ghost?`<i class="st s${turn} gh"></i>`:''}</button>`}).join('');
     $(el,'#st').textContent=over?(winLine?`${nm(turn)} ${mode==='cpu'&&turn===1?'ganas':'gana'}`:'Empate'):mode==='cpu'&&turn===2?'La máquina piensa…':ghost>=0?'Toca otra vez para confirmar':`Turno: ${nm(turn)}`;$(el,'#un').disabled=!hist.length};
   $(el,'#gb').onclick=e=>{const x=e.target.closest('button');if(!x||over||(mode==='cpu'&&turn===2))return;const k=+x.dataset.k;if(b[k])return;if(ghost===k)play(k);else{ghost=k;sfx.tap();draw()}};
   $(el,'#un').onclick=()=>{if(!hist.length)return;clearTimeout(timer);let n=mode==='cpu'?(turn===1?2:1):1;if(over)n=mode==='cpu'&&b[hist[hist.length-1]]===2?2:1;while(n--&&hist.length){const k=hist.pop();turn=b[k];b[k]=0}if(mode==='cpu')turn=1;over=false;winLine=null;ghost=-1;lastK=hist.length?hist[hist.length-1]:-1;sfx.tap();draw()};
-  $(el,'#nw').onclick=newGame;$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('gkmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(timer)}};
+  $(el,'#nw').onclick=newGame;$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('gkmode',mode);segOn(el,'mode',mode);lvUI();newGame()};
+  lvUI();(()=>{const v=store.get('sv_gk',null);if(v&&v.b&&v.mode===mode&&v.hist&&v.hist.length){b=v.b;turn=v.turn;hist=v.hist;over=false;winLine=null;ghost=-1;lastK=hist[hist.length-1];draw();toast('Partida recuperada');if(mode==='cpu'&&turn===2)timer=setTimeout(cpu,500)}else newGame()})();return()=>clearTimeout(timer)}};
 
 /* ===== Mancala ===== */
 G.mancala={name:'Mancala',d:'Siembra semillas y captura las del rival',p:'1–2',ac:'jade',cat:'estrategia',
@@ -292,7 +292,7 @@ G.mancala={name:'Mancala',d:'Siembra semillas y captura las del rival',p:'1–2'
   rec:()=>{const n=store.get('mcwins',0);return n?n+' ganadas':''},
   mount(el){
   let mode=store.get('mcmode','cpu'),b,side,over,timer,lastSet=new Set();
-  el.innerHTML=seg('mode',MODE,mode)+`<div class="shell"><div class="mc" id="mb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
+  el.innerHTML=seg('mode',MODE,mode)+`<div id="lvw"></div>`+`<div class="shell"><div class="mc" id="mb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const store_=s=>s?13:6,pits=s=>s?[7,8,9,10,11,12]:[0,1,2,3,4,5];
   const sow=(bd,s,i)=>{const B=bd.slice();let n=B[i];B[i]=0;let p=i;const path=[];while(n){p=(p+1)%14;if(p===store_(1-s))continue;B[p]++;n--;path.push(p)}
     let again=p===store_(s);if(!again&&pits(s).includes(p)&&B[p]===1&&B[12-p]>0){B[store_(s)]+=B[p]+B[12-p];B[p]=0;B[12-p]=0}
@@ -300,16 +300,16 @@ G.mancala={name:'Mancala',d:'Siembra semillas y captura las del rival',p:'1–2'
   const mm=(bd,s,d,a,bt)=>{const ms=pits(s).filter(k=>bd[k]);if(!d||!ms.length)return bd[13]-bd[6];
     let best=s?-1e9:1e9;for(const k of ms){const r=sow(bd,s,k),ns=r.end?s:r.again?s:1-s,v=r.end?(r.B[13]-r.B[6])*100:mm(r.B,ns,d-1,a,bt);
       if(s){best=Math.max(best,v);a=Math.max(a,v)}else{best=Math.min(best,v);bt=Math.min(bt,v)}if(a>=bt)break}return best};
-  const nm=s=>mode==='cpu'?(s?'La máquina':'Tú'):(s?'Arriba':'Abajo');
+  let lv=store.get('mclv','2');const lvUI=()=>{const w=$(el,'#lvw');w.innerHTML=mode==='cpu'?seg('lv',[['1','Fácil'],['2','Normal'],['3','Difícil']],lv):'';const s2=w.querySelector('[data-seg=lv]');if(s2)s2.onclick=e=>{const x=e.target.closest('button');if(!x)return;lv=x.dataset.v;store.set('mclv',lv);segOn(el,'lv',lv);sfx.tap()}};const nm=s=>mode==='cpu'?(s?'La máquina':'Tú'):(s?A.P(2,'Arriba'):A.P(1,'Abajo'));
   const newGame=()=>{clearTimeout(timer);b=Array(14).fill(4);b[6]=b[13]=0;side=0;over=false;lastSet=new Set();draw()};
   const play=k=>{if(over||!b[k]||!pits(side).includes(k))return;const r=sow(b,side,k);b=r.B;lastSet=new Set(r.path);sfx.move();
-    if(r.end){over=true;draw();const d=b[6]-b[13];if(!d){toast('Empate');return}if(mode==='cpu'&&d>0)store.set('mcwins',store.get('mcwins',0)+1);result(mode,d>0||mode==='2p',mode==='cpu'?(d>0?'¡Ganas!':'Gana la máquina'):`¡Gana ${d>0?'abajo':'arriba'}!`);return}
+    if(r.end){over=true;draw();const d=b[6]-b[13];if(!d){toast('Empate');return}if(mode==='cpu'&&d>0)store.set('mcwins',store.get('mcwins',0)+1);(mode==='2p'&&A.duel(d>0?1:2)),result(mode,d>0||mode==='2p',mode==='cpu'?(d>0?'¡Ganas!':'Gana la máquina'):`¡Gana ${nm(d>0?0:1)}!`);return}
     if(r.again){sfx.good();toast((mode==='cpu'&&side?'La máquina':'')+(mode==='cpu'&&side?' repite':'¡Repites turno!'))}else side=1-side;draw();
-    if(mode==='cpu'&&side===1){clearTimeout(timer);timer=setTimeout(()=>{const ms=pits(1).filter(k=>b[k]);let bk=ms[0],bv=-1e9;for(const k of ms){const r2=sow(b,1,k),v=r2.end?(r2.B[13]-r2.B[6])*100:mm(r2.B,r2.again?1:0,6,-1e9,1e9)+Math.random()*.3;if(v>bv){bv=v;bk=k}}play(bk)},650)}};
+    if(mode==='cpu'&&side===1){clearTimeout(timer);timer=setTimeout(()=>{const ms=pits(1).filter(k=>b[k]);let bk=ms[0],bv=-1e9;for(const k of ms){const r2=sow(b,1,k),v=r2.end?(r2.B[13]-r2.B[6])*100:mm(r2.B,r2.again?1:0,lv==='1'?1:lv==='2'?4:8,-1e9,1e9)+Math.random()*(lv==='1'?4:.3);if(v>bv){bv=v;bk=k}}play(bk)},650)}};
   const pit=k=>{const mine=pits(side).includes(k)&&!over&&!(mode==='cpu'&&side===1)&&b[k];return `<button data-k="${k}" class="pit${mine?' can':''}${lastSet.has(k)?' hl':''}" ${mine?'':'tabindex="-1"'} aria-label="${b[k]} semillas"><span class="sd">${'<i></i>'.repeat(Math.min(b[k],12))}</span><b>${b[k]}</b></button>`};
-  const draw=()=>{$(el,'#mb').innerHTML=`<div class="store s1${lastSet.has(13)?' hl':''}"><b>${b[13]}</b><span>${mode==='cpu'?'Máquina':'Arriba'}</span></div>${[12,11,10,9,8,7].map(pit).join('')}<div class="store s0${lastSet.has(6)?' hl':''}"><b>${b[6]}</b><span>${mode==='cpu'?'Tú':'Abajo'}</span></div>${[0,1,2,3,4,5].map(pit).join('')}`;
+  const draw=()=>{$(el,'#mb').innerHTML=`<div class="store s1${lastSet.has(13)?' hl':''}"><b>${b[13]}</b><span>${mode==='cpu'?'Máquina':A.P(2,'Arriba')}</span></div>${[12,11,10,9,8,7].map(pit).join('')}<div class="store s0${lastSet.has(6)?' hl':''}"><b>${b[6]}</b><span>${mode==='cpu'?'Tú':A.P(1,'Abajo')}</span></div>${[0,1,2,3,4,5].map(pit).join('')}`;
     $(el,'#st').textContent=over?(b[6]===b[13]?'Empate':`${nm(b[6]>b[13]?0:1)} ${mode==='cpu'&&b[6]>b[13]?'ganas':'gana'} ${Math.max(b[6],b[13])} a ${Math.min(b[6],b[13])}`):mode==='cpu'&&side===1?'La máquina piensa…':`Turno: ${nm(side)}`};
   $(el,'#mb').onclick=e=>{const x=e.target.closest('button');if(!x||(mode==='cpu'&&side===1))return;play(+x.dataset.k)};
-  $(el,'#nw').onclick=newGame;$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('mcmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(timer)}};
+  $(el,'#nw').onclick=newGame;$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('mcmode',mode);segOn(el,'mode',mode);lvUI();newGame()};
+  lvUI();newGame();return()=>clearTimeout(timer)}};
 })();

@@ -226,7 +226,7 @@ G.oca={name:'La oca',d:'De oca a oca y tiro porque me toca',p:'1–4',ac:'sun',c
   let np=store.get('ocanp','cpu'),pos,skip,turn,over,rolling=false,timer;
   el.innerHTML=seg('np',[['cpu','Contra la máquina'],['2','2'],['3','3'],['4','4 jugadores']],np)+`<div class="shell"><div class="oca" id="ob"></div></div>
     <div class="ocabar"><button class="die2" id="dc" aria-label="Tirar el dado"></button><div class="status" id="st" aria-live="polite" style="margin:0"></div></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const N=()=>np==='cpu'?2:+np,isCpu=i=>np==='cpu'&&i===1,name=i=>np==='cpu'?(i?'La máquina':'Tú'):'Jugador '+(i+1);
+  const N=()=>np==='cpu'?2:+np,isCpu=i=>np==='cpu'&&i===1,name=i=>np==='cpu'?(i?'La máquina':'Tú'):A.P(i+1);
   const cells=()=>{const C=7,arr=[];for(let k=1;k<=63;k++){const r=Math.floor((k-1)/C),c=(k-1)%C;arr.push({k,row:8-r,col:r%2?C-1-c:c})}return arr};
   const face=v=>{const P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];return [...Array(9)].map((_,i)=>`<i${P.includes(i)?'':' class="o"'}></i>`).join('')};
   const reset=()=>{clearTimeout(timer);pos=Array(N()).fill(0);skip=Array(N()).fill(0);turn=0;over=false;rolling=false;$(el,'#dc').innerHTML=face(1);draw(`Empieza ${name(0)}: tira el dado`)};

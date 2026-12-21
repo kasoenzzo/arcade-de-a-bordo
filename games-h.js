@@ -78,11 +78,11 @@ G.darts={name:'Dardos',d:'Apunta en dos toques y clava la diana',p:'1–2',ac:'r
   const score=(x,y)=>{const dx=x-CX,dy=y-CY,r=Math.hypot(dx,dy)/RB;if(r>1)return[0,'Fuera'];if(r<.05)return[50,'¡Diana!'];if(r<.11)return[25,'25'];
     let a=Math.atan2(dx,-dy)*180/Math.PI;a=(a+360+9)%360;const n=NUM[Math.floor(a/18)];if(r>.6&&r<.67)return[n*3,'Triple '+n];if(r>.93)return[n*2,'Doble '+n];return[n,String(n)]};
   const reset=()=>{sc=Array(np).fill(0);pl=0;dart=0;turnN=1;hits=[];phase='x';t0=performance.now();msg='Toca para fijar la posición horizontal';ui()};
-  const ui=()=>{$(el,'#sts').innerHTML=sc.map((s,i)=>chip('p'+i,np>1?'Jugador '+(i+1):'Puntos',s)).join('')+chip('tn','Turno',`${Math.min(turnN,5)}/5`);$(el,'#st').textContent=msg};
+  const ui=()=>{$(el,'#sts').innerHTML=sc.map((s,i)=>chip('p'+i,np>1?A.P(i+1):'Puntos',s)).join('')+chip('tn','Turno',`${Math.min(turnN,5)}/5`);$(el,'#st').textContent=msg};
   const tap=()=>{const now=performance.now();if(phase==='end'){reset();return}if(phase==='x'){ax=CX+Math.sin((now-t0)/380)*RB*1.05;phase='y';t0=now;msg='Ahora la vertical';sfx.tap();ui();return}
     if(phase==='y'){ay=CY+Math.sin((now-t0)/330)*RB*1.05;const jx=(Math.random()-.5)*6,jy=(Math.random()-.5)*6;const[p,l]=score(ax+jx,ay+jy);hits.push({x:ax+jx,y:ay+jy,p:pl});sc[pl]+=p;sfx.pop();A.buzz(20);dart++;msg=`${l}${p?' · +'+p:''}`;
-      if(dart>=3){dart=0;if(np>1&&pl===0){pl=1;msg+=' · Turno del jugador 2'}else{pl=0;turnN++;if(np>1)msg+=' · Turno del jugador 1'}hits=hits.slice(-6)}
-      if(turnN>5){phase='end';if(np===1){const nr=record('dartbest',sc[0]);win(nr?'¡Récord: '+sc[0]+'!':'¡'+sc[0]+' puntos!')}else win(sc[0]===sc[1]?'¡Empate!':`¡Gana el jugador ${sc[0]>sc[1]?1:2}!`);msg='Fin. Toca para jugar otra vez'}else{phase='x';t0=now}ui()}};
+      if(dart>=3){dart=0;if(np>1&&pl===0){pl=1;msg+=' · Turno de '+A.P(2)}else{pl=0;turnN++;if(np>1)msg+=' · Turno del jugador 1'}hits=hits.slice(-6)}
+      if(turnN>5){phase='end';if(np===1){const nr=record('dartbest',sc[0]);win(nr?'¡Récord: '+sc[0]+'!':'¡'+sc[0]+' puntos!')}else ((sc[0])!==(sc[1])&&A.duel(sc[0]>sc[1]?1:2)),win(sc[0]===sc[1]?'¡Empate!':`¡Gana ${A.P(sc[0]>sc[1]?1:2)}!`);msg='Fin. Toca para jugar otra vez'}else{phase='x';t0=now}ui()}};
   const draw=now=>{ctx.fillStyle='#14161f';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(CX,CY);
     ctx.fillStyle='#0b0c12';ctx.beginPath();ctx.arc(0,0,RB+16,0,7);ctx.fill();
     for(let i=0;i<20;i++){const a0=(-90-9+i*18)*Math.PI/180,a1=a0+Math.PI/10,dark=i%2===0;
@@ -116,14 +116,14 @@ G.bowl={name:'Bolos',d:'Desliza para lanzar: busca el pleno',p:'1–2',ac:'sky',
   const fdone=(t,f)=>f<9?(t[0]===10||t.length===2):(t.length===3||(t.length===2&&t[0]+t[1]<10));
   const gameDone=fr=>fr.length===10&&fdone(fr[9],9);
   const reset=()=>{rolls=Array.from({length:np},()=>[[]]);pl=0;state='aim';rack();newBall();msg='Desliza hacia arriba desde la bola';ui()};
-  const ui=()=>{$(el,'#st').textContent=(np>1&&state!=='end'?`Jugador ${pl+1}: `:'')+msg;
+  const ui=()=>{$(el,'#st').textContent=(np>1&&state!=='end'?`${A.P(pl+1)}: `:'')+msg;
     $(el,'#bc').innerHTML=rolls.map((fr,p)=>{const s=scoreOf(fr);return `<div class="bfr"><span>${np>1?'J'+(p+1):''}</span>${Array.from({length:10},(_,f)=>`<b class="${p===pl&&fr.length-1===f&&state!=='end'?'on':''}">${s[f]??''}</b>`).join('')}</div>`}).join('')};
   const afterRoll=()=>{const n=pins.filter(p=>p.down&&!p.gone).length;pins.forEach(p=>{if(p.down)p.gone=true});const fr=rolls[pl],f=fr.length-1,t=fr[f];t.push(n);
     const allDown=pins.every(p=>p.gone),strike=full&&n===10,spare=!strike&&allDown;full=false;
     msg=strike?'¡PLENO!':spare?'¡Semipleno!':`${n} bolo${n===1?'':'s'}`;if(strike||spare){sfx.win();A.confetti(60)}else sfx.pop();
     if(fdone(t,f)){if(f<9)fr.push([]);rack();
       if(np>1){const o=1-pl;if(!gameDone(rolls[o]))pl=o}
-      if(rolls.every(gameDone)){state='end';const tot=rolls.map(r=>scoreOf(r)[9]||0);if(np===1){const nr=record('bowlbest',tot[0]);win(nr?'¡Récord: '+tot[0]+'!':tot[0]+' puntos')}else win(tot[0]===tot[1]?'¡Empate!':`¡Gana el jugador ${tot[0]>tot[1]?1:2}!`);msg=`Fin: ${tot.join(' – ')}. Toca para repetir`;newBall();ui();return}}
+      if(rolls.every(gameDone)){state='end';const tot=rolls.map(r=>scoreOf(r)[9]||0);if(np===1){const nr=record('bowlbest',tot[0]);win(nr?'¡Récord: '+tot[0]+'!':tot[0]+' puntos')}else ((tot[0])!==(tot[1])&&A.duel(tot[0]>tot[1]?1:2)),win(tot[0]===tot[1]?'¡Empate!':`¡Gana ${A.P(tot[0]>tot[1]?1:2)}!`);msg=`Fin: ${tot.join(' – ')}. Toca para repetir`;newBall();ui();return}}
     else if(f===9&&allDown)rack();
     state='aim';newBall();ui()};
   const step=dt=>{if(state!=='roll')return;const b=ball;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<LX0+BR-14||b.x>LX1-BR+14){b.vx=0;b.x=clamp(b.x,LX0-4,LX1+4)}

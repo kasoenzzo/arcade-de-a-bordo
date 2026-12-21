@@ -18,12 +18,12 @@ G.mem={name:'Parejas',d:'Memoria con letras coreanas: aprende hangul jugando',p:
     g.innerHTML=cards.map((k,i)=>`<button data-i="${i}" aria-label="Carta ${i+1}"><span class="k"></span><span class="f"><b>${SY[k][0]}</b><small>${SY[k][1]}</small></span></button>`).join('');draw()};
   const draw=()=>{[...g.children].forEach((b,i)=>{b.className=done.has(i)?'ok':up.includes(i)?'up':''});
     const end=done.size===cards.length,b=store.get('membest_'+lv,0);
-    $(el,'#sts').innerHTML=mode==='1p'?A.chip('mv','Intentos',moves)+A.chip('bb','Récord',b||'–'):A.chip('j1','Jugador 1',pts[1]).replace('class="chip"',`class="chip${turn===1?' hgon':''}"`)+A.chip('j2','Jugador 2',pts[2]).replace('class="chip"',`class="chip${turn===2?' hgon':''}"`);
-    $(el,'#st').textContent=end?(mode==='1p'?`¡Completado en ${moves} intentos!`:pts[1]===pts[2]?'¡Empate!':`¡Gana el jugador ${pts[1]>pts[2]?1:2}!`):mode==='2p'?`Turno del jugador ${turn}`:'Encuentra las parejas iguales'};
+    $(el,'#sts').innerHTML=mode==='1p'?A.chip('mv','Intentos',moves)+A.chip('bb','Récord',b||'–'):A.chip('j1',A.P(1),pts[1]).replace('class="chip"',`class="chip${turn===1?' hgon':''}"`)+A.chip('j2',A.P(2),pts[2]).replace('class="chip"',`class="chip${turn===2?' hgon':''}"`);
+    $(el,'#st').textContent=end?(mode==='1p'?`¡Completado en ${moves} intentos!`:pts[1]===pts[2]?'¡Empate!':`¡Gana ${A.P(pts[1]>pts[2]?1:2)}!`):mode==='2p'?`Turno d${A.P(turn)}`:'Encuentra las parejas iguales'};
   const pick=i=>{if(lock||done.has(i)||up.includes(i))return;up.push(i);sfx.tap();
     if(up.length===2){moves++;const[a,b]=up;
       if(cards[a]===cards[b]){done.add(a);done.add(b);pts[turn]++;up=[];sfx.good();
-        if(done.size===cards.length){if(mode==='1p'){const nr=record('membest_'+lv,moves,true);win(nr?'¡Récord: '+moves+' intentos!':'¡Todas las parejas!')}else win(pts[1]===pts[2]?'¡Empate!':`¡Gana el jugador ${pts[1]>pts[2]?1:2}!`)}}
+        if(done.size===cards.length){if(mode==='1p'){const nr=record('membest_'+lv,moves,true);win(nr?'¡Récord: '+moves+' intentos!':'¡Todas las parejas!')}else {if(pts[1]!==pts[2])A.duel(pts[1]>pts[2]?1:2);win(pts[1]===pts[2]?'¡Empate!':`¡Gana ${A.P(pts[1]>pts[2]?1:2)}!`)}}}
       else{lock=true;timer=setTimeout(()=>{up=[];lock=false;if(mode==='2p')turn=3-turn;draw()},900)}}
     draw()};
   g.onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
@@ -33,10 +33,10 @@ G.mem={name:'Parejas',d:'Memoria con letras coreanas: aprende hangul jugando',p:
   return()=>clearTimeout(timer)}};
 
 /* ===== Palabra ===== */
-const W5=('ABRIL ACERO AGUJA AHORA ALDEA ALTAR AMIGO ANCHO ANGEL ANIMO ARBOL ARENA ARROZ AVION BAILE BANCO BARCO BESOS BOLSA BOTAS BRAZO BUENO BURRO CABRA CALLE CALOR CAMPO CANTO CARNE CARTA CASAS CAUSA CEBRA CERDO CESTA CIELO CINTA CLAVO COCHE COLOR COREA CORAL CORTE COSTA CREMA CUERO CULPA DATOS DEDOS DOLOR DUCHA DULCE ENERO FALDA FIRMA FLACO FLOJO FOTOS FRESA FRUTA FUEGO GAFAS GALLO GANAS GATOS GENTE GLOBO GOLPE GORRA GOTAS GRADO GRANO GRUPO GUAPO HACHA HIELO HIJOS HOJAS HORNO HOTEL HUEVO HUMOR IDEAS ISLAS JAMON JARRA JOVEN JUEGO JUNIO JULIO LABIO LAGOS LAPIZ LARGO LECHE LENTO LIBRO LIMON LINEA LLAVE LOBOS LOCOS LUCES LUGAR MADRE MANGO MANOS MANTA MAREA MARZO MEDIA MELON MENTA MESAS METRO MIEDO MONTE MOTOR MUNDO MUSEO NACER NARIZ NEGRO NIEVE NIÑOS NOCHE NORTE NOVIA NUBES NUEVO OBRAS OLIVA ORDEN OVEJA PADRE PAGAR PAPEL PARED PARTE PASTA PATIO PECHO PEINE PERRO PESCA PIANO PLATO PLAYA PLAZA PLUMA POLLO PRADO PRIMO PUNTO QUESO RADIO RAMAS RATON REINA RELOJ RISAS ROBOT ROSAS RUEDA RUIDO SALSA SALTO SELVA SIGLO SILLA SOBRE SUELO SUEÑO TARDE TARTA TECHO TIGRE TORRE TRAJE TRIGO TRUCO VACAS VALLE VASOS VERDE VIAJE VIDAS VIEJO VILLA VINOS VISTA VUELO YOGUR ZORRO ZUMOS').split(' ').map(norm).filter(w=>[...w].length===5);
+const W5=('ABRIL ACERO AGUJA AHORA ALDEA ALTAR AMIGO ANCHO ANGEL ANIMO ARBOL ARENA ARROZ AVION BAILE BANCO BARCO BESOS BOLSA BOTAS BRAZO BUENO BURRO CABRA CALLE CALOR CAMPO CANTO CARNE CARTA CASAS CAUSA CEBRA CERDO CESTA CIELO CINTA CLAVO COCHE COLOR COREA CORAL CORTE COSTA CREMA CUERO CULPA DATOS DEDOS DOLOR DUCHA DULCE ENERO FALDA FIRMA FLACO FLOJO FOTOS FRESA FRUTA FUEGO GAFAS GALLO GANAS GATOS GENTE GLOBO GOLPE GORRA GOTAS GRADO GRANO GRUPO GUAPO HACHA HIELO HIJOS HOJAS HORNO HOTEL HUEVO HUMOR IDEAS ISLAS JAMON JARRA JOVEN JUEGO JUNIO JULIO LABIO LAGOS LAPIZ LARGO LECHE LENTO LIBRO LIMON LINEA LLAVE LOBOS LOCOS LUCES LUGAR MADRE MANGO MANOS MANTA MAREA MARZO MEDIA MELON MENTA MESAS METRO MIEDO MONTE MOTOR MUNDO MUSEO NACER NARIZ NEGRO NIEVE NIÑOS NOCHE NORTE NOVIA NUBES NUEVO OBRAS OLIVA ORDEN OVEJA PADRE PAGAR PAPEL PARED PARTE PASTA PATIO PECHO PEINE PERRO PESCA PIANO PLATO PLAYA PLAZA PLUMA POLLO PRADO PRIMO PUNTO QUESO RADIO RAMAS RATON REINA RELOJ RISAS ROBOT ROSAS RUEDA RUIDO SALSA SALTO SELVA SIGLO SILLA SOBRE SUELO SUEÑO TARDE TARTA TECHO TIGRE TORRE TRAJE TRIGO TRUCO VACAS VALLE VASOS VERDE VIAJE VIDAS VIEJO VILLA VINOS VISTA VUELO YOGUR ZORRO ZUMOS BESAR CANAL CASCO CLARO CORTO CURVA DANZA DIETA DISCO FAROL FERIA FLOTA GANSO HABLA HONGO JUGAR MARCO ONDAS PALMA PECES PERLA POLVO RAMOS REGLA VOLAR').split(' ').map(norm).filter(w=>[...w].length===5);
 const KB=['QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'];
 G.word={name:'Palabra',d:'Adivina la palabra secreta en seis intentos',p:'1',ac:'jade',cat:'mente',
-  help:'Escribe palabras de 5 letras. Verde: letra correcta en su sitio. Amarillo: está en la palabra pero en otro sitio. Gris: no está.',
+  help:'Escribe palabras de 5 letras que existan en español (hay un diccionario de más de diez mil). Verde: letra correcta en su sitio. Amarillo: está en la palabra pero en otro sitio. Gris: no está.',
   rec:()=>{const s=store.get('wdstats',null);return s&&s.w?s.w+' ganadas':''},
   mount(el){
   let ans,rows,cur,done,ks,rev=-1,stats=store.get('wdstats',{w:0,p:0,r:0});
@@ -52,6 +52,7 @@ G.word={name:'Palabra',d:'Adivina la palabra secreta en seis intentos',p:'1',ac:
   const key=k=>{if(done)return;const L=[...cur];rev=-1;
     if(k==='DEL'){cur=L.slice(0,-1).join('');draw('');return}
     if(k==='ENTER'){if(L.length<5){draw('Faltan letras');const row=$(el,'#wd').children[rows.length];row&&row.classList.add('shake');sfx.bad();return}
+      {const D=window.W5SET||(window.W5SET=new Set((window.W5DICT||'').split(' ')));if(D.size>1&&!D.has(cur)){draw('Esa palabra no está en el diccionario');const row=$(el,'#wd').children[rows.length];row&&(row.classList.remove('shake'),void row.offsetWidth,row.classList.add('shake'));sfx.bad();return}}
       const sc=score(cur,ans);[...cur].forEach((c,i)=>{const o=ks[c],n=sc[i];if(o!=='ok'&&!(o==='in'&&n==='no'))ks[c]=n});rows.push(cur);cur='';rev=rows.length-1;
       if(sc.every(x=>x==='ok')){done=true;stats.w++;stats.p++;stats.r++;store.set('wdstats',stats);draw(`¡Bien! En ${rows.length} intento${rows.length>1?'s':''}.`);setTimeout(()=>win('¡Acertaste!'),650)}
       else if(rows.length===6){done=true;stats.p++;stats.r=0;store.set('wdstats',stats);draw(`Era ${ans}`);sfx.lose()}else{draw('');sfx.move()}return}
@@ -67,12 +68,12 @@ G.hang={name:'Ahorcado',d:'Adivina la palabra antes de completar el dibujo',p:'1
   help:'Elige letras con el teclado. Cada fallo dibuja una parte y con seis se acaba. La pista descubre una letra pero cuesta un fallo. A dos: por turnos, uno escribe la palabra en el teclado de la pantalla, pasa el móvil y el otro la adivina. Gana el punto quien acierta o, si no la adivina, quien la puso.',
   rec:()=>{const n=store.get('hgbest',0);return n?'Mejor racha '+n:''},
   mount(el){
-  const CAT={viajes:['Viajes','AEROPUERTO MALETA PASAPORTE VENTANILLA AZAFATA PILOTO EQUIPAJE TURBULENCIA ATERRIZAJE DESPEGUE ALMOHADA AURICULARES BILLETE ESCALA TERMINAL EMBARQUE CINTURÓN ASIENTO PASILLO HOTEL MOCHILA BRÚJULA EXCURSIÓN CRUCERO ADUANA MAPA|TARJETA DE EMBARQUE|CONTROL DE SEGURIDAD|EQUIPAJE DE MANO'],
-    comida:['Comida','CHOCOLATE HAMBURGUESA ZANAHORIA CEREZA SANDÍA PIMIENTA TORTILLA PAELLA KIMCHI CROQUETA GAZPACHO ALBÓNDIGA MANDARINA BERENJENA CALABACÍN ESPAGUETIS MERMELADA YOGUR ACEITUNA MAGDALENA PIMIENTO BOCADILLO CHURROS ENSALADA LENTEJAS QUESO JAMÓN MELOCOTÓN PIÑA|ARROZ CON LECHE|TORTILLA DE PATATAS'],
-    animales:['Animales','MARIPOSA ELEFANTE JIRAFA COCODRILO PINGÜINO CANGURO TIBURÓN DELFÍN MURCIÉLAGO ARDILLA HIPOPÓTAMO RINOCERONTE CAMALEÓN LECHUZA FLAMENCO MEDUSA PULPO TORTUGA ERIZO CEBRA GORILA LIBÉLULA SALAMANDRA ÁGUILA CANARIO HORMIGA BALLENA NUTRIA|CABALLITO DE MAR|OSO PANDA'],
-    lugares:['Lugares','BIBLIOTECA MONTAÑA PALACIO CASTILLO OCÉANO VOLCÁN DESIERTO MERCADO TEMPLO RESTAURANTE CARRETERA CATEDRAL FARO PLAYA ISLA CASCADA MUSEO ESTADIO HOSPITAL PANADERÍA ACUARIO ZOOLÓGICO RASCACIELOS PUERTO SELVA GLACIAR CUEVA|PLAZA MAYOR|ESTACIÓN DE TREN|PARQUE DE ATRACCIONES'],
-    mundo:['Países y ciudades','COREA SEÚL JAPÓN MADRID BARCELONA ARGENTINA MÉXICO PORTUGAL ITALIA FRANCIA ALEMANIA AUSTRALIA CANADÁ MARRUECOS EGIPTO ISLANDIA NORUEGA TAILANDIA VIETNAM BRASIL CHILE PERÚ COLOMBIA LONDRES PARÍS ROMA TOKIO BUSAN LISBOA|NUEVA YORK'],
-    cosas:['Cosas','GUITARRA ORDENADOR TELÉFONO CAMISETA PARAGUAS BICICLETA CALENDARIO PELÍCULA CANCIÓN FOTOGRAFÍA LINTERNA TIJERAS ESPEJO CUADERNO BOLÍGRAFO RELOJ PATINETE NEVERA LAVADORA TOSTADORA SACACORCHOS PRISMÁTICOS CHUBASQUERO CREMALLERA PAJARITA CARGADOR ALFOMBRA|CEPILLO DE DIENTES|GAFAS DE SOL']};
+  const CAT={viajes:['Viajes','AEROPUERTO MALETA PASAPORTE VENTANILLA AZAFATA PILOTO EQUIPAJE TURBULENCIA ATERRIZAJE DESPEGUE ALMOHADA AURICULARES BILLETE ESCALA TERMINAL EMBARQUE CINTURÓN ASIENTO PASILLO HOTEL MOCHILA BRÚJULA EXCURSIÓN CRUCERO ADUANA MAPA AVIÓN TREN AUTOBÚS TAXI MAPAMUNDI ITINERARIO MOSTRADOR RESERVA VISADO POSTAL CÁMARA BRONCEADOR CHANCLAS|TARJETA DE EMBARQUE|CONTROL DE SEGURIDAD|EQUIPAJE DE MANO|PUERTA DE EMBARQUE|GUÍA TURÍSTICA'],
+    comida:['Comida','CHOCOLATE HAMBURGUESA ZANAHORIA CEREZA SANDÍA PIMIENTA TORTILLA PAELLA KIMCHI CROQUETA GAZPACHO ALBÓNDIGA MANDARINA BERENJENA CALABACÍN ESPAGUETIS MERMELADA YOGUR ACEITUNA MAGDALENA PIMIENTO BOCADILLO CHURROS ENSALADA LENTEJAS QUESO JAMÓN MELOCOTÓN PIÑA BIBIMBAP BULGOGI RAMEN SUSHI EMPANADA FLAN NATILLAS POLVORÓN TURRÓN MAZAPÁN ALCACHOFA ESPÁRRAGO FRAMBUESA ARÁNDANO|ARROZ CON LECHE|TORTILLA DE PATATAS|PATATAS BRAVAS|PULPO A LA GALLEGA'],
+    animales:['Animales','MARIPOSA ELEFANTE JIRAFA COCODRILO PINGÜINO CANGURO TIBURÓN DELFÍN MURCIÉLAGO ARDILLA HIPOPÓTAMO RINOCERONTE CAMALEÓN LECHUZA FLAMENCO MEDUSA PULPO TORTUGA ERIZO CEBRA GORILA LIBÉLULA SALAMANDRA ÁGUILA CANARIO HORMIGA BALLENA NUTRIA MAPACHE PEREZOSO ORNITORRINCO ARMADILLO KOALA SURICATA TUCÁN CARACOL LUCIÉRNAGA ESCARABAJO CIERVO JABALÍ LINCE|CABALLITO DE MAR|OSO PANDA|PAVO REAL|ESTRELLA DE MAR'],
+    lugares:['Lugares','BIBLIOTECA MONTAÑA PALACIO CASTILLO OCÉANO VOLCÁN DESIERTO MERCADO TEMPLO RESTAURANTE CARRETERA CATEDRAL FARO PLAYA ISLA CASCADA MUSEO ESTADIO HOSPITAL PANADERÍA ACUARIO ZOOLÓGICO RASCACIELOS PUERTO SELVA GLACIAR CUEVA MIRADOR ACANTILADO OASIS ARRECIFE BOSQUE PRADERA AYUNTAMIENTO MERCADILLO OBSERVATORIO PLANETARIO MUELLE VIÑEDO MONASTERIO|PLAZA MAYOR|ESTACIÓN DE TREN|PARQUE DE ATRACCIONES'],
+    mundo:['Países y ciudades','COREA SEÚL JAPÓN MADRID BARCELONA ARGENTINA MÉXICO PORTUGAL ITALIA FRANCIA ALEMANIA AUSTRALIA CANADÁ MARRUECOS EGIPTO ISLANDIA NORUEGA TAILANDIA VIETNAM BRASIL CHILE PERÚ COLOMBIA LONDRES PARÍS ROMA TOKIO BUSAN LISBOA GRECIA IRLANDA ESCOCIA SUECIA FINLANDIA CROACIA TURQUÍA INDIA CHINA INDONESIA FILIPINAS SINGAPUR SUDÁFRICA KENIA CUBA URUGUAY VENEZUELA SEVILLA VALENCIA BILBAO GRANADA|NUEVA YORK|NUEVA ZELANDA'],
+    cosas:['Cosas','GUITARRA ORDENADOR TELÉFONO CAMISETA PARAGUAS BICICLETA CALENDARIO PELÍCULA CANCIÓN FOTOGRAFÍA LINTERNA TIJERAS ESPEJO CUADERNO BOLÍGRAFO RELOJ PATINETE NEVERA LAVADORA TOSTADORA SACACORCHOS PRISMÁTICOS CHUBASQUERO CREMALLERA PAJARITA CARGADOR ALFOMBRA PERCHA GRAPADORA BOMBILLA ENCHUFE PORTÁTIL ALTAVOZ CAFETERA BATIDORA SARTÉN CUCHARA TENEDOR EDREDÓN BUFANDA CALCETINES|CEPILLO DE DIENTES|GAFAS DE SOL']};
   const words=k=>{const[a,...multi]=CAT[k][1].split('|');return a.split(' ').concat(multi)};
   const HINTS=['Cosa','Animal','Lugar','Comida','Persona','Película o serie','Otro'];
   const ROWS=['QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'];
@@ -80,10 +81,10 @@ G.hang={name:'Ahorcado',d:'Adivina la palabra antes de completar el dibujo',p:'1
   let mode=store.get('hgmode','1p'),cat=store.get('hgcat','all'),st=null,ph='play',draft='',draftHint=0,peek=false;
   let sc=store.get('hg2',{p:[0,0],setter:0});
   const PARTS=['<circle cx="112" cy="48" r="12"/>','<path d="M112 60v36"/>','<path d="M112 70l-16 14"/>','<path d="M112 70l16 14"/>','<path d="M112 96l-13 22"/>','<path d="M112 96l13 22"/>'];
-  el.innerHTML=`<div class="head"><div class="stat" id="hs"></div></div>${seg('mode',[['1p','Solo'],['2p','Dos jugadores']],mode)}<div id="hx"></div>`;
+  el.innerHTML=`<div class="head"><div class="stat" id="hs"></div></div>${seg('mode',[['1p','Solo|MANDO A DISTANCIA'],['2p','Dos jugadores']],mode)}<div id="hx"></div>`;
   const hx=$(el,'#hx');
   const stats=()=>{$(el,'#hs').innerHTML=mode==='1p'?chip('h1','Racha',store.get('hgstreak',0))+chip('h2','Mejor racha',store.get('hgbest',0))+chip('h3','Acertadas',store.get('hgwins',0))
-    :`<div class="chip${sc.setter===1&&ph!=='setup'?' hgon':''}"><b>${sc.p[0]}</b><span>Jugador 1</span></div><div class="chip${sc.setter===0&&ph!=='setup'?' hgon':''}"><b>${sc.p[1]}</b><span>Jugador 2</span></div>`};
+    :`<div class="chip${sc.setter===1&&ph!=='setup'?' hgon':''}"><b>${sc.p[0]}</b><span>${A.P(1)}</span></div><div class="chip${sc.setter===0&&ph!=='setup'?' hgon':''}"><b>${sc.p[1]}</b><span>${A.P(2)}</span></div>`};
   const kbHTML=(extra)=>`<div class="kb hgk" id="kb">${ROWS.map((r,i)=>`<div>${i===2&&extra?`<button class="wide" data-k="SP">Espacio</button>`:''}${[...r].map(k=>{const s=st&&ph==='play'?(st.got.has(k)?'hk-ok':st.bad.has(k)?'hk-no':''):'';return `<button data-k="${k}" class="${s}" ${s?'disabled':''}>${k}</button>`}).join('')}${i===2&&extra?`<button class="wide" data-k="DEL" aria-label="Borrar">⌫</button>`:''}</div>`).join('')}</div>`;
   const tiles=(w,show)=>w.split(' ').map(word=>`<span class="hw">${[...word].map(ch=>isL(ch)?`<i class="${show(ch)?'on':''}">${show(ch)?ch:''}</i>`:`<i class="sy">${ch}</i>`).join('')}</span>`).join('');
   const svg=(n,lost,won)=>`<svg viewBox="0 0 160 150" class="hgsvg${lost?' lost':''}${won?' won':''}" aria-hidden="true"><g class="gal"><path d="M14 140h86M34 140V10h78v20M34 36l24-26"/></g><g class="man">${PARTS.slice(0,n).map((p,i)=>p.replace('/>',` class="pt${i===n-1&&!won&&!lost?' new':''}"/>`)).join('')}${lost?'<path class="eye" d="M106 44l4 4M110 44l-4 4M114 44l4 4M118 44l-4 4"/>':''}${won&&n?'<path class="eye" d="M106 52q6 5 12 0"/>':''}</g></svg>`;
@@ -97,21 +98,21 @@ G.hang={name:'Ahorcado',d:'Adivina la palabra antes de completar el dibujo',p:'1
   const guess=k=>{if(ph!=='play'||st.done||st.got.has(k)||st.bad.has(k))return;const hit=need().has(k);(hit?st.got:st.bad).add(k);hit?sfx.good():(sfx.bad(),A.buzz(30));check();render()};
   const check=()=>{const won=[...need()].every(c=>st.got.has(c)),lost=st.bad.size>=6;if(!won&&!lost)return;st.done=true;st.won=won;
     if(mode==='1p'){if(won){const s=store.get('hgstreak',0)+1;store.set('hgstreak',s);store.set('hgwins',store.get('hgwins',0)+1);const nb=s>store.get('hgbest',0);if(nb)store.set('hgbest',s);win(nb&&s>1?`¡Récord de racha: ${s}!`:'¡Acertada!')}else{store.set('hgstreak',0);sfx.lose()}}
-    else{const g=1-sc.setter;sc.p[won?g:sc.setter]++;store.set('hg2',sc);if(won)win(`¡Punto para Jugador ${g+1}!`);else{sfx.lose();toast(`Punto para Jugador ${sc.setter+1}`)}}};
+    else{const g=1-sc.setter;sc.p[won?g:sc.setter]++;A.duel((won?g:sc.setter)+1);store.set('hg2',sc);if(won)win(`¡Punto para ${A.P(g+1)}!`);else{sfx.lose();toast(`Punto para ${A.P(sc.setter+1)}`)}}};
   const hint=()=>{if(ph!=='play'||st.done||st.hint||st.bad.size>=5)return;const left=[...need()].filter(c=>!st.got.has(c));if(!left.length)return;st.hint=true;st.got.add(left[Math.random()*left.length|0]);st.bad.add('·');sfx.pop();check();render()};
   /* ---- pantallas ---- */
   const render=()=>{stats();
     if(ph==='setup'){const g=1-sc.setter;
-      hx.innerHTML=`<div class="hgset"><div class="hgwho"><b>Jugador ${sc.setter+1}</b>, escribe la palabra secreta</div><p class="hgsub">Que Jugador ${g+1} no mire la pantalla</p>
+      hx.innerHTML=`<div class="hgset"><div class="hgwho"><b>${A.P(sc.setter+1)}</b>, escribe la palabra secreta</div><p class="hgsub">Que ${A.P(g+1)} no mire la pantalla</p>
         <div class="hgdraft${draft?'':' empty'}" id="dr">${draft?tiles(draft,()=>peek):'Escribe con el teclado de abajo'}<button class="eye2" id="pk" aria-label="${peek?'Ocultar':'Mostrar'} la palabra">${peek?'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/></svg>'}</button></div>
         <div class="hgcats">${HINTS.map((h,i)=>`<button data-h="${i}" class="${i===draftHint?'on':''}">${h}</button>`).join('')}</div>
         ${kbHTML(true)}<div class="bar"><button class="btn pri" id="ok" ${[...draft].filter(isL).length<2?'disabled':''}>Listo, pasar el móvil</button></div></div>`;return}
-    if(ph==='cover'){const g=1-sc.setter;hx.innerHTML=`<div class="hgcover"><div class="hgph"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><b>Pasa el móvil a Jugador ${g+1}</b><p>La palabra está guardada. Pista: <em>${HINTS[draftHint]}</em></p><button class="btn pri" id="rd">Soy Jugador ${g+1}, ¡a jugar!</button></div>`;return}
+    if(ph==='cover'){const g=1-sc.setter;hx.innerHTML=`<div class="hgcover"><div class="hgph"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><b>Pasa el móvil a ${A.P(g+1)}</b><p>La palabra está guardada. Pista: <em>${HINTS[draftHint]}</em></p><button class="btn pri" id="rd">Soy ${A.P(g+1)}, ¡a jugar!</button></div>`;return}
     const n=Math.min(6,st.bad.size),lost=st.done&&!st.won;
     hx.innerHTML=`${mode==='1p'?`<div class="hgcats sc">${[['all','Todas'],...Object.entries(CAT).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button data-c="${k}" class="${cat===k?'on':''}">${l}</button>`).join('')}</div>`:''}
       <div class="hgcard${lost?' lost':''}${st.done&&st.won?' won':''}">${svg(n,lost,st.done&&st.won)}<div class="hginfo"><small>${mode==='1p'?st.label:'Pista: '+st.label}</small><div class="lives">${Array.from({length:6},(_,i)=>`<i class="${i<6-n?'on':''}"></i>`).join('')}</div><b>${st.done?(st.won?'¡Acertada!':'¡Ahorcado!'):`${6-n} ${6-n===1?'vida':'vidas'}`}</b></div></div>
       <div class="hgword${st.done?(st.won?' won':' lost'):''}">${tiles(st.w,show)}</div>
-      ${st.done?`<div class="bar"><button class="btn pri" id="nx">${mode==='1p'?'Otra palabra':`Siguiente ronda: escribe Jugador ${2-sc.setter}`}</button></div>`
+      ${st.done?`<div class="bar"><button class="btn pri" id="nx">${mode==='1p'?'Otra palabra':`Siguiente ronda: escribe ${A.P(2-sc.setter)}`}</button></div>`
       :`${kbHTML(false)}<div class="bar"><button class="btn" id="ht" ${st.hint||st.bad.size>=5?'disabled':''}>Pista (−1 vida)</button>${mode==='1p'?'<button class="btn" id="sk">Saltar</button>':''}</div>`}`};
   hx.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.c){cat=b.dataset.c;store.set('hgcat',cat);sfx.tap();if(!st||st.done||!st.got.size&&!st.bad.size)fresh();else{render();toast('La próxima palabra será de esta categoría')}return}
@@ -255,7 +256,7 @@ G.sol={name:'Solitario',d:'El clásico Klondike, con toque para mover',p:'1',ac:
       for(let f=0;f<4;f++)if(canF(c,f)){p.pop();s.fd[f].push(c);moved=true;s.moves++;sfx.pop();break}}
     if(!moved){clearInterval(auto)}checkWin();draw()},90)};
   const cardHTML=(c,loc,style,sel)=>c.u?`<div class="cd${red(c)?' r':''}" data-loc="${loc}" style="${style}">${RK[c.r]}<span class="s">${SU[c.s]}</span><span class="c">${SU[c.s]}</span></div>`:`<div class="cd dn" data-loc="${loc}" style="${style}"></div>`;
-  const draw=()=>{const g=4,W=fe.clientWidth-12,cw=Math.floor((W-6*g)/7),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');fe.style.setProperty('--g',g+'px');
+  const draw=()=>{store.set('sv_sol',s&&!s.won?{s,el:s.t0?Date.now()-s.t0:0}:null);const g=4,W=fe.clientWidth-12,cw=Math.floor((W-6*g)/7),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');fe.style.setProperty('--g',g+'px');
     const wv=s.waste.slice(-(drawN===3?3:1));
     let top=`<div class="pile st" data-loc="s">${s.stock.length?cardHTML({u:false},'s','top:0'):'↻'}</div>`;
     top+=`<div class="pile" style="overflow:visible">${wv.map((c,i)=>cardHTML(c,i===wv.length-1?'w':'x',`top:0;left:${i*cw*.28}px;z-index:${i}`)).join('')}</div><div></div>`;
@@ -278,6 +279,6 @@ G.sol={name:'Solitario',d:'El clásico Klondike, con toque para mover',p:'1',ac:
   $(el,'#au').onclick=autoRun;$(el,'#nw').onclick=deal;
   $(el,'[data-seg=dr]').onclick=e=>{const b=e.target.closest('button');if(!b)return;drawN=+b.dataset.v;store.set('soldraw',drawN);segOn(el,'dr',b.dataset.v);deal()};
   tick=setInterval(()=>{if(!s.t0||s.won)return;const t=Math.round((Date.now()-s.t0)/1000);$(el,'#tm').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},1000);
-  const ro=new ResizeObserver(()=>draw());deal();ro.observe(fe);
+  const ro=new ResizeObserver(()=>draw());(()=>{const v=store.get('sv_sol',null);if(v&&v.s&&!v.s.won){s=v.s;if(v.el)s.t0=Date.now()-v.el;hist=[];draw();toast('Partida recuperada')}else deal()})();ro.observe(fe);
   return()=>{clearInterval(tick);clearInterval(auto);ro.disconnect()}}};
 })();

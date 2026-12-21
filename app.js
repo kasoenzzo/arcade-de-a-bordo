@@ -127,8 +127,8 @@ const home=()=>{const n=ORDER.length,last=store.get('last',''),played=store.get(
   <section class="claim" id="fl"></section>
   <div class="cta2"><button class="fragil" id="rnd"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>Frágil · Sorpréndeme</span></button></div>
   <div class="duo"><button class="rank" id="rkb"><small>Pasaporte</small><b>${rk[1]}</b><span>${nx?`${nx[0]-played.length} para ${nx[1]}`:'¡Colección completa!'}</span></button>
-    ${G[last]?`<button class="cont2" data-g="${last}" style="--ac:var(--${G[last].ac})"><span class="c-art">${art(last)}</span><span><small>${(()=>{const c=store.get('chgame',null),d=store.get('sdk',null);return last==='chess'&&c&&c.moves&&c.moves.length&&!c.over||last==='sudoku'&&d&&!d.done||last==='n2048'&&store.get('2048',null)?'Partida a medias':'Seguir con'})()}</small><b>${G[last].name}</b></span></button>`:`<div class="cont2 empty2"><span><small>Tu primera pegatina</small><b>Elige un juego</b></span></div>`}</div>
-  ${missionCard()}<div id="ins">${installCard()}</div>
+    ${G[last]?`<button class="cont2" data-g="${last}" style="--ac:var(--${G[last].ac})"><span class="c-art">${art(last)}</span><span><small>${(()=>{const c=store.get('chgame',null),d=store.get('sdk',null);const SV={sol:'sv_sol',free:'sv_free',spider:'sv_spider',mahjong:'sv_mj',drafts:'sv_dm',rev:'sv_rv',gomoku:'sv_gk'};return last==='chess'&&c&&c.moves&&c.moves.length&&!c.over||last==='sudoku'&&d&&!d.done||last==='n2048'&&store.get('2048',null)||SV[last]&&store.get(SV[last],null)?'Partida a medias':'Seguir con'})()}</small><b>${G[last].name}</b></span></button>`:`<div class="cont2 empty2"><span><small>Tu primera pegatina</small><b>Elige un juego</b></span></div>`}</div>
+  ${missionCard()}${duelCard()}<div id="ins">${installCard()}</div>
   <nav class="straps" id="cb"><button data-f="find" class="srch" aria-label="Buscar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button><button data-f="all">Todas <small>${n}</small></button>${store.get('favs',[]).filter(x=>G[x]).length?`<button data-f="fav">Favoritos <small>${store.get('favs',[]).filter(x=>G[x]).length}</small></button>`:''}${CATS.map(([k,t])=>`<button data-f="${k}">${t} <small>${ORDER.filter(id=>G[id]&&G[id].cat===k).length}</small></button>`).join('')}<button data-f="new">Sin estrenar <small>${n-played.length}</small></button></nav>
   <div class="coll" id="allg"></div>
   <footer class="sfoot2"><button id="nite" class="nite">${store.get('night',false)?'Modo noche activado':'Activar modo noche'}</button><span>${n} juegos · ${played.length} pegatinas</span></footer></div>`;
@@ -180,8 +180,21 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
     <h3 class="ph3">Logros <small>${got} de ${ACH.length}</small></h3>
     <div class="achg">${ACH.map(([id,name,desc],i)=>{const t=p.ach[id];return `<div class="ach${t?' got':''}" style="--r:${((i*37)%11)-5}deg"><i>${t?'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>':'<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg>'}</i><b>${name}</b><small>${desc}</small>${t?`<em>${fmtD(t)}</em>`:''}</div>`}).join('')}</div>
     ${top.length?`<h3 class="ph3">Lo que más juegas</h3><div class="topg">${top.map(([k,ms])=>`<button class="tg1" data-g="${k}" style="--ac:var(--${G[k].ac})"><span class="t-art">${art(k)}</span><b>${G[k].name}</b><em>${hm(ms)}</em></button>`).join('')}</div>`:''}
+    ${duelCard()?`<h3 class="ph3">A dos <small>${(p.duels||0)} ${(p.duels||0)===1?'partida':'partidas'}</small></h3>${duelCard()}<button class="set1 sm" id="s-dr"><span>Poner el marcador a cero</span></button>`:''}
+    ${played.length?`<h3 class="ph3">Tus juegos <small>${played.length}</small></h3><div class="gst">${played.slice().sort((a,b)=>(p.time[b]||0)-(p.time[a]||0)).map(k=>{const o=(p.opens||{})[k]||0,w=(p.wbg||{})[k]||0,r=G[k].rec&&G[k].rec();return `<button class="gs1" data-g="${k}"><b>${G[k].name}</b><span>${o?o+(o===1?' vez':' veces'):''}${w?' · '+w+(w===1?' victoria':' victorias'):''}${p.time[k]?' · '+hm(p.time[k]):''}</span>${r?`<em>${r}</em>`:''}</button>`}).join('')}</div>`:''}
+    <h3 class="ph3">Jugadores</h3><div class="names"><label><span>Jugador 1</span><input id="n1" maxlength="14" placeholder="Jugador 1" value="${(store.get('names',['',''])[0]||'').replace(/"/g,'&quot;')}" autocomplete="off"></label><label><span>Jugador 2</span><input id="n2" maxlength="14" placeholder="Jugador 2" value="${(store.get('names',['',''])[1]||'').replace(/"/g,'&quot;')}" autocomplete="off"></label><p>Se usan en todos los juegos a dos y en el marcador.</p></div>
+    <h3 class="ph3">Sonido</h3><div class="sets">
+      <button class="set1" id="s-snd"><span>Efectos de sonido</span><i class="tgl${A.isMuted()?'':' on'}"></i></button>
+      <div class="set1 vol"><span>Volumen</span><input type="range" id="s-vol" min="0" max="1" step="0.05" value="${A.getVol()}" aria-label="Volumen"></div>
+      <button class="set1" id="s-mus"><span>Música ambiente<small>Melodía suave y relajada mientras juegas</small></span><i class="tgl${store.get('music',false)?' on':''}"></i></button></div>
+    <h3 class="ph3">Copia de seguridad</h3><div class="sets">
+      <p class="bk-note">${store.get('bkt',0)?'Última copia: '+new Date(store.get('bkt',0)).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):'Tu progreso solo está en este móvil. Guarda una copia en Archivos o en tus notas por si cambias de móvil o se borran los datos.'}</p>
+      <button class="set1" id="s-bk"><span>Guardar copia<small>Crea un archivo con todo tu progreso</small></span></button>
+      <button class="set1" id="s-cp"><span>Copiar como texto<small>Para pegarlo en Notas o enviártelo</small></span></button>
+      <button class="set1" id="s-rs"><span>Restaurar una copia<small>Desde un archivo o pegando el texto</small></span></button>
+      <input type="file" id="s-file" accept="application/json,.json,.txt" hidden>
+      <div class="rsbox" id="rsb" hidden><textarea id="rst" placeholder="Pega aquí el texto de tu copia" rows="4"></textarea><div class="bar"><button class="btn" id="rsf">Elegir archivo</button><button class="btn pri" id="rsg">Restaurar</button></div></div></div>
     <h3 class="ph3">Ajustes</h3><div class="sets">
-      <button class="set1" id="s-snd"><span>Sonido</span><i class="tgl${A.isMuted()?'':' on'}"></i></button>
       <button class="set1" id="s-nite"><span>Modo noche<small>Atenúa la pantalla para la cabina a oscuras</small></span><i class="tgl${store.get('night',false)?' on':''}"></i></button>
       <button class="set1" id="s-intro"><span>Intro del despegue siempre<small>Si está apagado, solo sale la primera vez de cada día</small></span><i class="tgl${store.get('introall',false)?' on':''}"></i></button>
       <button class="set1 dng" id="s-rst"><span>Borrar el progreso<small>Récords, pegatinas, logros y partidas guardadas</small></span></button></div>
@@ -190,10 +203,39 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
   app.querySelectorAll('.tg1').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
   app.querySelectorAll('.msn .ms1[data-g]').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
   $(app,'#s-snd').onclick=e=>{const m=!A.isMuted();A.setMute(m);e.currentTarget.querySelector(".tgl").classList.toggle('on',!m);if(!m)sfx.tap()};
+  $(app,'#s-vol').oninput=e=>{A.setVol(+e.target.value)};$(app,'#s-vol').onchange=()=>sfx.good();
+  $(app,'#s-mus').onclick=e=>{const v=!store.get('music',false);A.setMusic(v);e.currentTarget.querySelector('.tgl').classList.toggle('on',v)};
+  const saveNames=()=>{store.set('names',[$(app,'#n1').value.trim(),$(app,'#n2').value.trim()])};$(app,'#n1').onchange=saveNames;$(app,'#n2').onchange=saveNames;$(app,'#n1').oninput=saveNames;$(app,'#n2').oninput=saveNames;
+  app.querySelectorAll('.gs1').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
+  const dr=$(app,'#s-dr');if(dr){let arm=0;dr.onclick=()=>{if(Date.now()-arm>4000){arm=Date.now();dr.querySelector('span').textContent='Toca otra vez para ponerlo a cero';sfx.bad();return}store.set('duel',{s:[0,0],log:[]});sfx.tap();show('pasaporte')}}
+  const dump=()=>{const o={app:'arcade-de-a-bordo',v:1,t:Date.now(),d:{}};for(const k of Object.keys(localStorage))if(k.startsWith('arc_')&&k!=='arc_bkt')o.d[k]=localStorage.getItem(k);return JSON.stringify(o)};
+  const stampBk=()=>{store.set('bkt',Date.now());const n=$(app,'.bk-note');if(n)n.textContent='Última copia: hoy'};
+  $(app,'#s-bk').onclick=async()=>{const txt=dump(),d=new Date(),name=`arcade-copia-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+    try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Arcade de a bordo'});stampBk();toast('Copia guardada');return}}catch(e){if(e&&e.name==='AbortError')return}
+    const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);stampBk();toast('Copia descargada')};
+  $(app,'#s-cp').onclick=async()=>{try{await navigator.clipboard.writeText(dump());stampBk();toast('Copia copiada: pégala en Notas')}catch(e){$(app,'#rsb').hidden=false;$(app,'#rst').value=dump();$(app,'#rst').select();toast('Selecciona el texto y cópialo')}};
+  $(app,'#s-rs').onclick=()=>{const b=$(app,'#rsb');b.hidden=!b.hidden;if(!b.hidden)$(app,'#rst').value=''};
+  $(app,'#rsf').onclick=()=>$(app,'#s-file').click();
+  const restore=txt=>{let o;try{o=JSON.parse(txt.trim())}catch(e){toast('Ese texto no es una copia válida');sfx.bad();return}
+    if(!o||o.app!=='arcade-de-a-bordo'||!o.d){toast('Ese archivo no es una copia de esta app');sfx.bad();return}
+    Object.keys(localStorage).filter(k=>k.startsWith('arc_')).forEach(k=>localStorage.removeItem(k));for(const k in o.d)if(k.startsWith('arc_'))localStorage.setItem(k,o.d[k]);
+    toast('Progreso restaurado');setTimeout(()=>{location.hash='';location.reload()},900)};
+  $(app,'#s-file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$(app,'#rsb').hidden=false;$(app,'#rst').value=String(r.result);toast('Archivo cargado. Toca «Restaurar»')};r.readAsText(f)};
+  let rsArm=0;$(app,'#rsg').onclick=e=>{const t=$(app,'#rst').value;if(!t.trim()){toast('Pega primero el texto de la copia');return}if(Date.now()-rsArm>4000){rsArm=Date.now();e.currentTarget.textContent='Toca otra vez: sustituye tu progreso';sfx.bad();return}restore(t)};
   $(app,'#s-nite').onclick=e=>{const v=!store.get('night',false);store.set('night',v);document.documentElement.classList.toggle('night',v);e.currentTarget.querySelector(".tgl").classList.toggle('on',v);sfx.tap()};
   $(app,'#s-intro').onclick=e=>{const v=!store.get('introall',false);store.set('introall',v);e.currentTarget.querySelector('.tgl').classList.toggle('on',v);sfx.tap()};
   let armed=0;$(app,'#s-rst').onclick=e=>{const b=e.currentTarget;if(Date.now()-armed>4000){armed=Date.now();b.querySelector('span').innerHTML='Toca otra vez para borrarlo todo<small>No se puede deshacer</small>';b.classList.add('armed');sfx.bad();return}
     const keep=['arc_mute','arc_night','arc_flh'];Object.keys(localStorage).filter(k=>k.startsWith('arc_')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));toast('Progreso borrado');sfx.tap();go('')}};
+/* ===== Bienvenida (solo la primera vez) ===== */
+const welcome=()=>{if(store.get('onb',false)||store.get('played',[]).length)return;store.set('onb',true);
+  const S=[['56 juegos sin conexión','Funcionan en modo avión. Instálala desde Safari con «Añadir a pantalla de inicio» y ábrela una vez con internet.','✈︎'],
+    ['Colecciona pegatinas','Cada juego que estrenas pega su pegatina en la maleta y te sube de rango, de Pasajero a Leyenda del aire.','★︎'],
+    ['Misiones y pasaporte','Cada día tienes tres misiones. En el pasaporte (la pegatina redonda) verás logros, estadísticas y ajustes.','✓︎'],
+    ['También para dos','Muchos juegos son cara a cara en el mismo móvil. Poned vuestros nombres en el pasaporte y llevad la cuenta.','⇄︎']];
+  let i=0;const o=document.createElement('div');o.className='onb';document.body.appendChild(o);
+  const r=()=>{o.innerHTML=`<div class="onb-c"><span class="onb-i">${S[i][2]}</span><h3>${S[i][0]}</h3><p>${S[i][1]}</p><div class="onb-d">${S.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div class="bar"><button class="btn" id="ox">Saltar</button><button class="btn pri" id="on">${i<S.length-1?'Siguiente':'¡A jugar!'}</button></div></div>`;
+    o.querySelector('#ox').onclick=close;o.querySelector('#on').onclick=()=>{sfx.pop();if(i<S.length-1){i++;r()}else close()}};
+  const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),250)};r()};
 /* ===== Intro épica ===== */
 const intro=done=>{const ov=document.createElement('div');ov.className='intro';
   ov.innerHTML=`<canvas aria-hidden="true"></canvas><div class="i-top">Arcade de a bordo</div><button class="i-go"><span>Toca para despegar</span></button><button class="i-skip">Saltar</button>
@@ -285,8 +327,13 @@ const checkProg=(quiet)=>{const p=P(),d=today(p),ms=missions();let ch=false;
     if(ms.every(x=>d.done.includes(x.id))){p.perfect++;if(!quiet)notify('¡Día perfecto! Tres de tres misiones',2)}}});
   ACH.forEach(([id,name,,fn])=>{if(!p.ach[id]){let ok=false;try{ok=fn(p)}catch(e){}if(ok){p.ach[id]=Date.now();ch=true;if(!quiet)notify('Logro: '+name,true)}}});
   if(ch)saveP(p);return p};
-A.on('win',()=>{const p=P(),d=today(p);p.wins++;d.wins++;const c=G[A.cur]&&G[A.cur].cat;if(c)d.wc[c]=(d.wc[c]||0)+1;saveP(p);setTimeout(checkProg,1200)});
+A.on('win',()=>{const p=P(),d=today(p);p.wins++;d.wins++;if(A.cur){p.wbg=p.wbg||{};p.wbg[A.cur]=(p.wbg[A.cur]||0)+1}const c=G[A.cur]&&G[A.cur].cat;if(c)d.wc[c]=(d.wc[c]||0)+1;saveP(p);setTimeout(checkProg,1200)});
 A.on('record',()=>{if(!A.cur)return;const p=P(),d=today(p);p.recs++;d.recs++;saveP(p);setTimeout(checkProg,1200)});
+/* marcador de pareja: suma las partidas a dos de todos los juegos */
+A.duel=w=>{const D=store.get('duel',{s:[0,0],log:[]});D.s[w-1]++;D.log.unshift({g:A.cur,w,t:Date.now()});D.log=D.log.slice(0,40);store.set('duel',D);const p=P();p.duels=(p.duels||0)+1;saveP(p)};
+const duelCard=()=>{const D=store.get('duel',null);if(!D||!(D.s[0]+D.s[1]))return'';const lead=D.s[0]===D.s[1]?'Empate':`Gana ${A.P(D.s[0]>D.s[1]?1:2)}`;
+  return `<section class="duelc"><div class="dl-h"><b>Marcador de pareja</b><span>${lead}</span></div><div class="dl-s"><div><em>${A.P(1)}</em><b>${D.s[0]}</b></div><i>–</i><div><b>${D.s[1]}</b><em>${A.P(2)}</em></div></div>
+    <div class="dl-log">${D.log.slice(0,6).map(x=>G[x.g]?`<span class="w${x.w}">${G[x.g].name}</span>`:'').join('')}</div></section>`};
 /* tiempo de juego y aviso de descanso */
 let tick=null,sinceBreak=0;
 const startTick=id=>{clearInterval(tick);tick=setInterval(()=>{if(document.visibilityState!=='visible')return;const p=P(),d=today(p);p.time[id]=(p.time[id]||0)+10000;p.total+=10000;d.time+=10000;saveP(p);
@@ -295,7 +342,7 @@ const stopTick=()=>{clearInterval(tick);tick=null};
 const missionCard=(compact)=>{const p=checkProg(true),d=today(p),ms=missions(),n=ms.filter(m=>d.done.includes(m.id)).length;
   return `<section class="msn${n===3?' all':''}"><div class="msn-h"><b>Misiones de hoy</b><span>${n===3?'¡Día perfecto!':n+' de 3'}</span></div>${ms.map(m=>{const ok=d.done.includes(m.id),v=Math.min(m.goal,m.v(d));
     return `<button class="ms1${ok?' dn':''}" ${m.g?`data-g="${m.g}"`:m.f?`data-mf="${m.f}"`:''}><i class="mck">${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':''}</i><span>${m.t}</span><em>${v}/${m.goal}</em><u style="--p:${v/m.goal}"></u></button>`}).join('')}</section>`};
-const stamp=id=>{{const p=P(),d=today(p);if(!d.played.includes(id))d.played.push(id);if(!store.get('played',[]).includes(id))d.newg++;const h=new Date().getHours();if(h>=1&&h<5)p.night=1;{const k=dayKey(),y=new Date(Date.now()-864e5),yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();if(p.skd!==k){p.skn=p.skd===yk?(p.skn||0)+1:1;p.skd=k;p.skbest=Math.max(p.skbest||0,p.skn)}}saveP(p);setTimeout(checkProg,1500)}
+const stamp=id=>{{const p=P(),d=today(p);p.opens=p.opens||{};p.opens[id]=(p.opens[id]||0)+1;if(!d.played.includes(id))d.played.push(id);if(!store.get('played',[]).includes(id))d.newg++;const h=new Date().getHours();if(h>=1&&h<5)p.night=1;{const k=dayKey(),y=new Date(Date.now()-864e5),yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();if(p.skd!==k){p.skn=p.skd===yk?(p.skn||0)+1:1;p.skd=k;p.skbest=Math.max(p.skbest||0,p.skn)}}saveP(p);setTimeout(checkProg,1500)}
   const pl=store.get('played',[]);const r=store.get('recent',[]);store.set('recent',[id,...r.filter(x=>x!==id)].slice(0,8));
   if(pl.includes(id))return;const[before]=rankOf(pl.filter(x=>G[x]).length);pl.push(id);store.set('played',pl);const sd=store.get('stampd',{});sd[id]=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.','').toUpperCase();store.set('stampd',sd);const[after]=rankOf(pl.filter(x=>G[x]).length);
   setTimeout(()=>{if(after[1]!==before[1])notify('¡Nuevo rango: '+after[1]+'!',true);else notify('Nuevo sello en tu pasaporte · '+pl.length+' de '+ORDER.length,false)},900)};
@@ -304,7 +351,7 @@ const game=id=>{const g=G[id];store.set('last',id);stamp(id);document.documentEl
     <div class="gbar"><button class="ib" id="bk" aria-label="Volver a los juegos">${I.back}</button>
       <div class="gt"><span class="gsk" style="--ac:var(--${g.ac})">${art(id)}</span><div><h2 style="--tl:${g.name.length}">${g.name}</h2><small>${CATNAME[g.cat]||''}</small></div></div>
       <button class="ib fav${store.get('favs',[]).includes(id)?' on':''}" id="fv" aria-label="Favorito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button class="ib" id="hp" aria-label="Cómo se juega">${I.help}</button><button class="ib${A.isMuted()?' off':''}" id="sn" aria-label="Sonido">${A.isMuted()?I.mute:I.snd}</button></div>
-    <div class="help" id="hx" hidden>${g.help}</div><div id="gm"></div></div></div>`;
+    <div class="help" id="hx" hidden>${g.help}${(()=>{const p=P(),o=(p.opens||{})[id]||0,w=(p.wbg||{})[id]||0,t=p.time[id]||0,r=g.rec&&g.rec();return o?`<div class="hst"><div><b>${o}</b><span>${o===1?'vez jugado':'veces jugado'}</span></div><div><b>${w}</b><span>${w===1?'victoria':'victorias'}</span></div><div><b>${hm(t)}</b><span>de juego</span></div>${r?`<p>${r}</p>`:''}</div>`:''})()}</div><div id="gm"></div></div></div>`;
   $(app,'#bk').onclick=()=>go('');A.cur=id;startTick(id);
   $(app,'#fv').onclick=e=>{const f=store.get('favs',[]),on=!f.includes(id);store.set('favs',on?[id,...f]:f.filter(x=>x!==id));e.currentTarget.classList.toggle('on',on);sfx.pop();toast(on?'Añadido a favoritos':'Quitado de favoritos')};
   $(app,'#hp').onclick=()=>{const h=$(app,'#hx');h.classList.remove('first');h.hidden=!h.hidden};
@@ -316,7 +363,7 @@ const game=id=>{const g=G[id];store.set('last',id);stamp(id);document.documentEl
 
 let current=null,homeY=0,cameFrom=null,cardTop=null;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const show=id=>{if(!G[id]&&id!=='pasaporte')id='';if(id===current)return;if(current==='')homeY=scrollY;const prev=current;current=id;app.classList.remove('returning');if(cleanup)try{cleanup()}catch(e){}cleanup=null;A.keyH=null;
+const show=id=>{if(!G[id]&&id!=='pasaporte')id='';document.querySelectorAll('.onb').forEach(x=>x.remove());if(id===current)return;if(current==='')homeY=scrollY;const prev=current;current=id;app.classList.remove('returning');if(cleanup)try{cleanup()}catch(e){}cleanup=null;A.keyH=null;
   if(!id){document.documentElement.classList.remove('ingame');cleanup=home()||null;
     if(prev){app.classList.add('returning');const c=$(app,`.stk[data-g="${prev}"]`);try{scrollTo(0,c&&cardTop!=null?c.getBoundingClientRect().top+scrollY-cardTop:homeY)}catch(e){}if(c){c.classList.add('back');setTimeout(()=>c.classList.remove('back'),1300)}}
     else try{scrollTo(0,0)}catch(e){}}
@@ -344,8 +391,8 @@ addEventListener('hashchange',()=>{if(!busyNav)render()});addEventListener('pops
 app.addEventListener('click',e=>{const c=e.target.closest('.gc');if(c){sfx.tap();go(c.dataset.g,c.querySelector('.art'))}});
 document.addEventListener('keydown',e=>{if(A.keyH)A.keyH(e)});
 const slapIn=()=>{const b=$(app,'#allg');if(b){b.classList.remove('slap');void b.offsetWidth;b.classList.add('slap')}};
-document.documentElement.classList.toggle('night',!!store.get('night',false));
-const introDay=new Date().toDateString();if(!hashId()&&!reduce()&&(store.get('introall',false)||store.get('introday','')!==introDay)){store.set('introday',introDay);slapNext=false;render();intro(slapIn)}else render();
+document.documentElement.classList.toggle('night',!!store.get('night',false));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const introDay=new Date().toDateString();if(!hashId()&&!reduce()&&(store.get('introall',false)||store.get('introday','')!==introDay)){store.set('introday',introDay);slapNext=false;render();intro(()=>{slapIn();setTimeout(welcome,700)})}else{render();if(!hashId())setTimeout(welcome,500)}
 
 if('serviceWorker' in navigator){try{let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}
   const b=document.createElement('button');b.className='upd';b.innerHTML='<b>Nueva versión lista</b><span>Toca para actualizar</span>';b.onclick=()=>location.reload();document.body.appendChild(b)});}catch(e){}

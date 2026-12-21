@@ -23,11 +23,24 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ---- Sonido sintetizado (funciona sin conexión) ---- */
 let ac=null,muted=store.get('mute',false);
-const unlock=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}};
+let master=null,vol=store.get('vol',.8);
+const OUT=()=>{if(!master){master=ac.createGain();master.gain.value=vol;master.connect(ac.destination)}return master};
+const unlock=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}if(ac.state==='suspended')ac.resume();if(store.get('music',false))music(true)}catch(e){ac=null}};
+const setVol=v=>{vol=v;store.set('vol',v);if(master)master.gain.value=v};
+/* música ambiente generativa: acordes suaves y notas de una escala pentatónica */
+let mus=null;
+const music=on=>{if(!on){if(mus){clearInterval(mus.t);try{mus.g.gain.setTargetAtTime(0,ac.currentTime,.4)}catch(e){}mus=null}return}if(mus||!ac||muted)return;
+  const g=ac.createGain();g.gain.value=.0001;g.connect(OUT());g.gain.setTargetAtTime(.22,ac.currentTime,1.5);
+  const dl=ac.createDelay();dl.delayTime.value=.42;const fb=ac.createGain();fb.gain.value=.32;dl.connect(fb).connect(dl);dl.connect(g);
+  const CH=[[220,277.2,329.6],[196,246.9,293.7],[174.6,220,261.6],[196,246.9,329.6]],SC=[440,493.9,554.4,659.3,740,880,987.8];let k=0,beat=0;
+  const pl=(f,d,v,type)=>{const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();o.type=type||'sine';o.frequency.value=f;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+Math.min(.8,d/3));e.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(e);e.connect(g);e.connect(dl);o.start(t);o.stop(t+d+.05)};
+  const step=()=>{if(muted){music(false);return}if(beat%8===0){CH[k%4].forEach(f=>pl(f,4.4,.05,'triangle'));k++}if(Math.random()<.55)pl(SC[Math.random()*SC.length|0]*(Math.random()<.3?.5:1),1.6,.045);beat++};
+  step();mus={g,t:setInterval(step,560)}};
+const setMusic=on=>{store.set('music',on);if(on){unlock();music(true)}else music(false)};
 addEventListener('pointerdown',unlock,{passive:true});
 const tone=(f,d=.08,type='triangle',v=.1,f2=0,delay=0)=>{if(muted||!ac)return;try{const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);
-  g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}};
+  g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(OUT());o.start(t);o.stop(t+d+.02)}catch(e){}};
 const sfx={tap:()=>tone(540,.05,'triangle',.06),move:()=>tone(320,.06,'sine',.08,260),pop:()=>tone(620,.09,'triangle',.09,980),
   good:()=>{tone(660,.1,'triangle',.09);tone(990,.14,'triangle',.08,0,.08)},bad:()=>tone(170,.22,'sawtooth',.05,110),
   win:()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.09,0,i*.09)),lose:()=>[392,330,262].forEach((f,i)=>tone(f,.25,'sine',.09,0,i*.14)),
@@ -36,13 +49,13 @@ const sfx={tap:()=>tone(540,.05,'triangle',.06),move:()=>tone(320,.06,'sine',.08
 const nbuf=(d,brown)=>{const b=ac.createBuffer(1,Math.floor(ac.sampleRate*d),ac.sampleRate),x=b.getChannelData(0);let l=0;for(let i=0;i<x.length;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;x[i]=l*3.5}else x[i]=w}return b};
 const fx=(fn)=>{if(muted||!ac)return;try{fn(ac.currentTime)}catch(e){}};
 sfx.engine=()=>fx(t=>{const s=ac.createBufferSource();s.buffer=nbuf(3.2,true);const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(140,t);f.frequency.exponentialRampToValueAtTime(2400,t+1.7);f.frequency.exponentialRampToValueAtTime(500,t+3);
-  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7,t+.5);g.gain.setValueAtTime(.8,t+1.6);g.gain.exponentialRampToValueAtTime(.0001,t+3.1);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+3.2);
-  const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(48,t);o.frequency.exponentialRampToValueAtTime(130,t+1.8);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;const g2=ac.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.12,t+.4);g2.gain.exponentialRampToValueAtTime(.0001,t+2.6);o.connect(lp).connect(g2).connect(ac.destination);o.start(t);o.stop(t+2.7)});
-sfx.whoosh=()=>fx(t=>{const s=ac.createBufferSource();s.buffer=nbuf(1.1);const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(4000,t+.9);const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+1.05);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+1.1)});
-sfx.thump=()=>fx(t=>{const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(36,t+.4);const g=ac.createGain();g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5);
-  const s=ac.createBufferSource();s.buffer=nbuf(.12);const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;const g2=ac.createGain();g2.gain.setValueAtTime(.4,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.1);s.connect(f).connect(g2).connect(ac.destination);s.start(t)});
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7,t+.5);g.gain.setValueAtTime(.8,t+1.6);g.gain.exponentialRampToValueAtTime(.0001,t+3.1);s.connect(f).connect(g).connect(OUT());s.start(t);s.stop(t+3.2);
+  const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(48,t);o.frequency.exponentialRampToValueAtTime(130,t+1.8);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;const g2=ac.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.12,t+.4);g2.gain.exponentialRampToValueAtTime(.0001,t+2.6);o.connect(lp).connect(g2).connect(OUT());o.start(t);o.stop(t+2.7)});
+sfx.whoosh=()=>fx(t=>{const s=ac.createBufferSource();s.buffer=nbuf(1.1);const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(4000,t+.9);const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+1.05);s.connect(f).connect(g).connect(OUT());s.start(t);s.stop(t+1.1)});
+sfx.thump=()=>fx(t=>{const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(36,t+.4);const g=ac.createGain();g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(OUT());o.start(t);o.stop(t+.5);
+  const s=ac.createBufferSource();s.buffer=nbuf(.12);const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;const g2=ac.createGain();g2.gain.setValueAtTime(.4,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.1);s.connect(f).connect(g2).connect(OUT());s.start(t)});
 sfx.check=()=>{tone(988,.06,'square',.035);tone(1480,.12,'triangle',.07,0,.07)};
-const setMute=m=>{muted=m;store.set('mute',m)};
+const setMute=m=>{muted=m;store.set('mute',m);if(m)music(false);else if(store.get('music',false))music(true)};
 
 /* ---- Confeti y avisos ---- */
 let fxc=null,parts=[],fxraf=0;
@@ -77,5 +90,5 @@ const I={
   rot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
   drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>'};
 
-return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,confetti,toast,win,celebrate,on,emit,record,I,G:{},keyH:null,cur:''};
+return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,P:(i,alt)=>{const n=(store.get('names',['',''])[i-1]||'').trim();return n||alt||'Jugador '+i},confetti,toast,win,celebrate,setVol,setMusic,getVol:()=>vol,on,emit,record,I,G:{},keyH:null,cur:''};
 })();

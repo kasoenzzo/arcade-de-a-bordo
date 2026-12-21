@@ -117,7 +117,7 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres de la pirámide',p:
       if(ok){arr.forEach(x=>x.on=true);return arr}}return null};
   const moves=()=>{const fr=t.filter(x=>free(t,x));for(let i=0;i<fr.length;i++)for(let j=i+1;j<fr.length;j++)if(fr[i].s===fr[j].s)return[fr[i],fr[j]];return null};
   const fresh=()=>{t=deal();sel=null;hist=[];draw()};
-  const draw=()=>{const box=$(el,'#mj'),Wd=box.clientWidth||340,tw=Math.floor((Wd-14)/8.15),th=Math.round(tw*1.3);box.style.height=(6*th+16)+'px';
+  const draw=()=>{store.set('sv_mj',t&&t.some(x=>x.on)?{t}:null);const box=$(el,'#mj'),Wd=box.clientWidth||340,tw=Math.floor((Wd-14)/8.15),th=Math.round(tw*1.3);box.style.height=(6*th+16)+'px';
     box.innerHTML=t.map((x,i)=>x.on?`<button data-i="${i}" class="tl${free(t,x)?' fr':''}${sel===i?' sel':''}" style="left:${x.c*tw+8-x.l*4}px;top:${x.r*th+10-x.l*5}px;width:${tw}px;height:${th}px;z-index:${x.l*10+x.r}"><b style="color:${SYM[x.s][1]}">${SYM[x.s][0]}</b></button>`:'').join('');
     left=t.filter(x=>x.on).length;$(el,'#lf').textContent=left;$(el,'#wn').textContent=store.get('mjwins',0);$(el,'#un').disabled=!hist.length;
     $(el,'#st').textContent=!left?'¡Pirámide despejada!':moves()?'Las fichas libres brillan más':'No quedan parejas libres: pulsa «Mezclar»'};
@@ -126,7 +126,7 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres de la pirámide',p:
   $(el,'#un').onclick=()=>{const h=hist.pop();if(!h)return;h.forEach(i=>t[i].on=true);sel=null;draw()};
   $(el,'#hn').onclick=()=>{const m=moves();if(!m){toast('No hay parejas libres');return}const els_=[t.indexOf(m[0]),t.indexOf(m[1])].map(i=>$(el,`#mj [data-i="${i}"]`));els_.forEach(e=>{e.classList.add('hint');setTimeout(()=>e.classList.remove('hint'),1200)})};
   $(el,'#sh').onclick=()=>{const on=t.filter(x=>x.on),s=shuf(on.map(x=>x.s));on.forEach((x,i)=>x.s=s[i]);sel=null;sfx.move();draw()};
-  $(el,'#nw').onclick=fresh;const ro=new ResizeObserver(()=>t&&draw());fresh();ro.observe($(el,'#mj'));return()=>ro.disconnect()}};
+  $(el,'#nw').onclick=fresh;const ro=new ResizeObserver(()=>t&&draw());(()=>{const v=store.get('sv_mj',null);if(v&&v.t&&v.t.some(x=>x.on)){t=v.t;sel=null;hist=[];draw();toast('Partida recuperada')}else fresh()})();ro.observe($(el,'#mj'));return()=>ro.disconnect()}};
 
 /* ===== Spider ===== */
 const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
@@ -153,7 +153,7 @@ G.spider={name:'Spider',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac
   const check=()=>{if(s.done.length===8&&!s.won){s.won=true;store.set('spwins',store.get('spwins',0)+1);win('¡Spider completado!')}};
   const dealRow=()=>{if(!s.stock.length)return;if(s.tb.some(p=>!p.length)){toast('Rellena las columnas vacías antes de repartir');A.buzz(30);return}
     hist.push(JSON.stringify(s));s.tb.forEach(p=>{const c=s.stock.pop();c.u=true;p.push(c)});s.moves++;sfx.move();for(let k=0;k<10;k++)clear(k);check();draw()};
-  const draw=()=>{const g=3,Wd=fe.clientWidth-10,cw=Math.floor((Wd-9*g)/10),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');
+  const draw=()=>{store.set('sv_spider',s&&!s.won?{s,suits}:null);const g=3,Wd=fe.clientWidth-10,cw=Math.floor((Wd-9*g)/10),ch=cw*1.4;fe.style.setProperty('--cw',cw+'px');
     let maxH=ch,cols='';s.tb.forEach((p,i)=>{let y=0;const dn=ch*.1;let up=ch*.25;const nUp=p.filter(c=>c.u).length,nDn=p.length-nUp,lim=ch*7;if(nUp>1&&nDn*dn+(nUp-1)*up>lim)up=Math.max(ch*.13,(lim-nDn*dn)/(nUp-1));
       cols+=`<div class="pile" style="position:absolute;left:${i*(cw+g)}px;width:${cw}px;top:0;box-shadow:${p.length?'none':''}">${p.map((c,j)=>{const h=cardHTML(c,`t,${i},${j}`,`top:${y}px;z-index:${j}`);y+=c.u?up:dn;return h}).join('')}</div>`;maxH=Math.max(maxH,y-(p.length?(p[p.length-1].u?up:dn):0)+ch)});
     const tb=$(el,'#tb');tb.style.height=maxH+'px';tb.innerHTML=cols;
@@ -164,7 +164,7 @@ G.spider={name:'Spider',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac
     if(tryMove(+L[1],+L[2]))draw();else{t.classList.remove('no-go');void t.offsetWidth;t.classList.add('no-go');A.buzz(20)}};
   $(el,'#un').onclick=()=>{if(!hist.length)return;s=JSON.parse(hist.pop());sfx.tap();draw()};$(el,'#nw').onclick=deal;
   $(el,'[data-seg=su]').onclick=e=>{const b=e.target.closest('button');if(!b)return;suits=+b.dataset.v;store.set('spsuits',suits);segOn(el,'su',b.dataset.v);deal()};
-  const ro=new ResizeObserver(()=>s&&draw());deal();ro.observe(fe);return()=>ro.disconnect()}};
+  const ro=new ResizeObserver(()=>s&&draw());(()=>{const v=store.get('sv_spider',null);if(v&&v.s&&!v.s.won){s=v.s;if(v.suits&&v.suits!==suits){suits=v.suits;segOn(el,'su',String(suits))}hist=[];draw();toast('Partida recuperada')}else deal()})();ro.observe(fe);return()=>ro.disconnect()}};
 
 /* ===== Laberinto ===== */
 G.maze={name:'Laberinto',d:'Desliza y la bola recorre el pasillo hasta el cruce',p:'1',ac:'jade',cat:'puzles',
@@ -219,7 +219,7 @@ G.golf={name:'Minigolf',d:'Nueve hoyos con paredes y obstáculos',p:'1–2',ac:'
   const reset=()=>{hi=0;strokes=Array.from({length:np},()=>Array(9).fill(null));startHole()};
   const startHole=()=>{pl=0;balls=Array.from({length:np},()=>({x:HOLES[hi].t[0],y:HOLES[hi].t[1],vx:0,vy:0,in:false,n:0}));ball=balls[0];state='aim';ui()};
   const ui=()=>{const H_=HOLES[hi];$(el,'#ho').textContent=`${hi+1}/9`;$(el,'#pa').textContent=H_.p;$(el,'#gp').textContent=ball?ball.n:0;
-    $(el,'#st').textContent=state==='end'?'Recorrido terminado':(np>1?`Jugador ${pl+1}: `:'')+(state==='aim'?'Arrastra hacia atrás y suelta':'…');
+    $(el,'#st').textContent=state==='end'?'Recorrido terminado':(np>1?`${A.P(pl+1)}: `:'')+(state==='aim'?'Arrastra hacia atrás y suelta':'…');
     const tot=p=>strokes[p].reduce((a,b)=>a+(b||0),0),par=HOLES.slice(0,hi+(state==='end'?1:0)).reduce((a,h)=>a+h.p,0);
     $(el,'#gc').innerHTML=`<div class="gr"><span>Hoyo</span>${HOLES.map((_,i)=>`<b class="${i===hi&&state!=='end'?'on':''}">${i+1}</b>`).join('')}<em>Total</em></div>`+strokes.map((row,p)=>`<div class="gr"><span>${np>1?'J'+(p+1):'Golpes'}</span>${row.map(v=>`<b>${v??''}</b>`).join('')}<em>${tot(p)}</em></div>`).join('')+`<div class="gr par"><span>Par</span>${HOLES.map(h=>`<b>${h.p}</b>`).join('')}<em>${HOLES.reduce((a,h)=>a+h.p,0)}</em></div>`};
   const collide=b=>{const H_=HOLES[hi];const rects=[[0,0,W,10],[0,H-10,W,10],[0,0,10,H],[W-10,0,10,H],...H_.w];
@@ -229,7 +229,7 @@ G.golf={name:'Minigolf',d:'Nueve hoyos con paredes y obstáculos',p:'1–2',ac:'
   const next=()=>{const pending=balls.map((b,i)=>i).filter(i=>!balls[i].in);
     if(pending.length){pl=pending[(pending.indexOf(pl)+1)%pending.length]??pending[0];if(balls[pl].in)pl=pending[0];ball=balls[pl];state='aim';ui();return}
     if(hi<8){hi++;startHole();return}state='end';ui();
-    const tot=strokes.map(r=>r.reduce((a,b)=>a+b,0));if(np===1){const nr=record('golfbest',tot[0],true);win(nr?`¡Récord: ${tot[0]} golpes!`:`¡Recorrido en ${tot[0]} golpes!`)}else win(tot[0]===tot[1]?'¡Empate!':`¡Gana el jugador ${tot[0]<tot[1]?1:2}!`)};
+    const tot=strokes.map(r=>r.reduce((a,b)=>a+b,0));if(np===1){const nr=record('golfbest',tot[0],true);win(nr?`¡Récord: ${tot[0]} golpes!`:`¡Recorrido en ${tot[0]} golpes!`)}else ((tot[0])!==(tot[1])&&A.duel(tot[0]<tot[1]?1:2)),win(tot[0]===tot[1]?'¡Empate!':`¡Gana ${A.P(tot[0]<tot[1]?1:2)}!`)};
   const step=dt=>{if(sunkT>0){sunkT-=dt;if(sunkT<=0)next();return}if(state!=='roll')return;const b=ball,H_=HOLES[hi];
     for(let k=0;k<4;k++){b.x+=b.vx*dt/4;b.y+=b.vy*dt/4;collide(b)}const f=Math.pow(.982,dt);b.vx*=f;b.vy*=f;const sp=Math.hypot(b.vx,b.vy);
     const dh=Math.hypot(b.x-H_.h[0],b.y-H_.h[1]);if(dh<9&&sp<7){b.in=true;b.vx=b.vy=0;strokes[pl][hi]=b.n;const d=b.n-H_.p;sfx.win();toast(b.n===1?'¡Hoyo en uno!':d<=-2?'¡Eagle!':d===-1?'¡Birdie!':d===0?'Par':d===1?'Bogey':`+${d}`);sunkT=70;return}
