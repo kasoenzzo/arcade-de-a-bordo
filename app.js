@@ -97,9 +97,9 @@ const hero=cv=>{const x=cv.getContext('2d');let W=0,H=0,t=0;const reduce=matchMe
 /* ---- Estado del modo sin conexión ---- */
 const standalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 let swState='none';
-const badge=()=>standalone()&&swState==='ready'?'<span class="ready"><i></i>Lista para modo avión</span>':swState==='ready'?'<span class="ready wait"><i></i>Sin instalar</span>':swState==='busy'?'<span class="ready wait"><i></i>Preparando…</span>':'';
+const badge=()=>'';
 const share='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
-const installCard=()=>!standalone()&&swState==='ready'?`<div class="install"><h3>Instálala antes de despegar</h3><ol><li><span>En Safari pulsa ${share} Compartir.</span></li><li><span>Elige «Añadir a pantalla de inicio».</span></li><li><span>Ábrela una vez desde el icono con internet. Después funciona en modo avión.</span></li></ol></div>`:'';
+const installCard=()=>'';
 
 /* ---- Relojes ---- */
 
@@ -228,7 +228,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
     const keep=['arc_mute','arc_night','arc_flh'];Object.keys(localStorage).filter(k=>k.startsWith('arc_')&&!keep.includes(k)).forEach(k=>localStorage.removeItem(k));toast('Progreso borrado');sfx.tap();go('')}};
 /* ===== Bienvenida (solo la primera vez) ===== */
 const welcome=()=>{if(store.get('onb',false)||store.get('played',[]).length)return;store.set('onb',true);
-  const S=[['56 juegos sin conexión','Funcionan en modo avión. Instálala desde Safari con «Añadir a pantalla de inicio» y ábrela una vez con internet.','✈︎'],
+  const S=[['56 juegos sin conexión','Todos funcionan sin internet, también en modo avión. Ideales para vuelos, trenes y esperas.','✈︎'],
     ['Colecciona pegatinas','Cada juego que estrenas pega su pegatina en la maleta y te sube de rango, de Pasajero a Leyenda del aire.','★︎'],
     ['Misiones y pasaporte','Cada día tienes tres misiones. En el pasaporte (la pegatina redonda) verás logros, estadísticas y ajustes.','✓︎'],
     ['También para dos','Muchos juegos son cara a cara en el mismo móvil. Poned vuestros nombres en el pasaporte y llevad la cuenta.','⇄︎']];
@@ -394,8 +394,7 @@ const slapIn=()=>{const b=$(app,'#allg');if(b){b.classList.remove('slap');void b
 document.documentElement.classList.toggle('night',!!store.get('night',false));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const introDay=new Date().toDateString();if(!hashId()&&!reduce()&&(store.get('introall',false)||store.get('introday','')!==introDay)){store.set('introday',introDay);slapNext=false;render();intro(()=>{slapIn();setTimeout(welcome,700)})}else{render();if(!hashId())setTimeout(welcome,500)}
 
-if('serviceWorker' in navigator){try{let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}
-  const b=document.createElement('button');b.className='upd';b.innerHTML='<b>Nueva versión lista</b><span>Toca para actualizar</span>';b.onclick=()=>location.reload();document.body.appendChild(b)});}catch(e){}
+if('serviceWorker' in navigator){
   try{swState='busy';navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{swState='ready';
   if(!current){const b=$(app,'#bdg'),i=$(app,'#ins');if(b)b.innerHTML=badge();if(i)i.innerHTML=installCard()}}).catch(()=>{swState='none';const b=$(app,'#bdg');if(b)b.innerHTML=''})}catch(e){swState='none'}}
 })();
