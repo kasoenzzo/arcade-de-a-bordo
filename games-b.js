@@ -225,7 +225,7 @@ G.sol={name:'Solitario',d:'El clásico Klondike, con toque para mover',p:'1',ac:
   help:'Toca una carta y se moverá sola al mejor sitio posible. Toca el mazo para robar. Sube las cartas a las cuatro pilas de arriba, de As a Rey y por palo. Puedes deshacer.',
   rec:()=>{const n=store.get('solwins',0);return n?n+' ganadas':''},
   mount(el){
-  const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const SU=['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
   let s,hist=[],drawN=store.get('soldraw',1),tick,auto;
   el.innerHTML=head('',chip('mv','Movimientos',0)+chip('tm','Tiempo','0:00')+chip('wn','Ganadas',store.get('solwins',0)))+seg('dr',[['1','Robar 1'],['3','Robar 3']],String(drawN))+
     `<div class="felt" id="fe"><div class="srow" id="tr"></div><div class="tabl" id="tb"></div></div><div class="status" id="st" aria-live="polite"></div>

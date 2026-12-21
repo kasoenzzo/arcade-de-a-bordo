@@ -129,7 +129,7 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres de la pirámide',p:
   $(el,'#nw').onclick=fresh;const ro=new ResizeObserver(()=>t&&draw());(()=>{const v=store.get('sv_mj',null);if(v&&v.t&&v.t.some(x=>x.on)){t=v.t;sel=null;hist=[];draw();toast('Partida recuperada')}else fresh()})();ro.observe($(el,'#mj'));return()=>ro.disconnect()}};
 
 /* ===== Spider ===== */
-const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
+const SU=['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
 const cardHTML=(c,loc,style)=>!c.u?`<div class="cd dn" ${loc?`data-loc="${loc}"`:''} style="${style||''}"></div>`:`<div class="cd${red(c)?' r':''}" ${loc?`data-loc="${loc}"`:''} style="${style||''}">${RK[c.r]}<span class="s">${SU[c.s]}</span><span class="c">${SU[c.s]}</span></div>`;
 G.spider={name:'Araña',d:'Ordena escaleras de Rey a As del mismo palo',p:'1',ac:'lilac',cat:'cartas',
   help:'Puedes poner cualquier carta sobre otra de valor superior, pero solo se mueven juntas las escaleras del mismo palo. Completa una escalera de Rey a As y se retira sola. Toca el mazo para repartir una carta en cada columna (no puede haber columnas vacías).',

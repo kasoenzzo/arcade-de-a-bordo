@@ -2,7 +2,7 @@
   "name": "arcade-de-a-bordo",
   "version": "1.0.0",
   "private": true,
-  "description": "56 juegos para el móvil que funcionan sin conexión",
+  "description": "100 juegos para el móvil que funcionan sin conexión",
   "scripts": {
     "build": "node scripts/build.js",
     "sync": "npm run build && npx cap sync",

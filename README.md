@@ -1,6 +1,6 @@
 # Arcade de a bordo
 
-56 juegos para el móvil que funcionan sin conexión. La misma base sirve como web y como app nativa para iOS y Android (con Capacitor).
+100 juegos para el móvil que funcionan sin conexión. La misma base sirve como web y como app nativa para iOS y Android (con Capacitor).
 
 ## Generar las apps
 Necesitas Node 22 o superior. Para iOS, un Mac con Xcode; para Android, Android Studio.

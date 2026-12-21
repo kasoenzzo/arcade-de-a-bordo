@@ -78,7 +78,7 @@ G.run={name:'Corredor',d:'Corre por la terminal saltando maletas',p:'1',ac:'red'
   reset();raf=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(raf);ro.disconnect();removeEventListener('keyup',ku);removeEventListener('pointerup',pu)}}};
 
 /* ===== Cartas: utilidades ===== */
-const SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
+const SU=['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
 const cardHTML=(c,loc,style)=>c.u===false?`<div class="cd dn" ${loc?`data-loc="${loc}"`:''} style="${style||''}"></div>`:`<div class="cd${red(c)?' r':''}" ${loc?`data-loc="${loc}"`:''} style="${style||''}">${RK[c.r]}<span class="s">${SU[c.s]}</span><span class="c">${SU[c.s]}</span></div>`;
 
 /* ===== FreeCell ===== */

@@ -157,6 +157,7 @@ const PSVG=['<circle r="8" fill="#f4c430" stroke="#a8780c" stroke-width="2"/><ci
 const RN={1:'As',10:'Sota',11:'Caballo',12:'Rey'};
 const eCard=(c,attrs='',cls='')=>c.u===false?`<span class="ce dn ${cls}" ${attrs}></span>`:`<span class="ce ${cls}" style="--pc:${PCOL[c.s]}" ${attrs}><b>${c.r}</b><svg viewBox="-12 -12 24 24" aria-hidden="true">${PSVG[c.s]}</svg><small>${RN[c.r]||''}</small></span>`;
 const deck40=()=>{const d=[];for(let s=0;s<4;s++)for(const r of[1,2,3,4,5,6,7,10,11,12])d.push({s,r});return shuf(d)};
+A.esp={eCard,deck40,PAL,PCOL};
 
 /* ===== Brisca ===== */
 G.brisca={name:'Brisca',d:'El clásico de la baraja española contra la máquina',p:'1',ac:'red',cat:'cartas',

@@ -92,3 +92,5 @@ const I={
 
 return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,P:(i,alt)=>{const n=(store.get('names',['',''])[i-1]||'').trim();return n||alt||'Jugador '+i},confetti,toast,win,celebrate,setVol,setMusic,getVol:()=>vol,on,emit,record,I,G:{},keyH:null,cur:''};
 })();
+{const me=n=>typeof n==='string'&&/^Tú(\s|$)/.test(n);ARC.tt=(n,s)=>me(n)?(s?'Empiezas tú':'Te toca')+n.slice(2):(s?'Empieza ':'Turno de ')+n;ARC.gn=n=>me(n)?'Ganas tú'+n.slice(2):'Gana '+n;}
+ARC.vb=(n,a,b)=>(typeof n==='string'&&/^Tú(\s|$)/.test(n))?n+' '+b:n+' '+a;
