@@ -128,7 +128,7 @@ G.vmem={name:'Memoria visual',d:'Recuerda qué casillas se han iluminado',p:'1',
 /* ===== Cartas francesas comunes ===== */
 const SU=['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
 const deck52=()=>{const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});return shuf(d)};
-const fc=(c,attrs='',cls='')=>!c||c.u===false?`<span class="fc dn ${cls}" ${attrs}></span>`:`<span class="fc${red(c)?' r':''} ${cls}" ${attrs}><b>${RK[c.r]}</b><i>${SU[c.s]}</i><em>${SU[c.s]}</em></span>`;
+const fc=(c,attrs='',cls='')=>!c||c.u===false?`<span class="naipe dn ${cls}" ${attrs}></span>`:`<span class="naipe${red(c)?' r':''} ${cls}" ${attrs}><b>${RK[c.r]}</b><i>${SU[c.s]}</i><em>${SU[c.s]}</em></span>`;
 
 /* ===== Pirámide ===== */
 G.pyr={name:'Pirámide',d:'Forma parejas que sumen 13 para deshacer la pirámide',p:'1',ac:'sun',cat:'cartas',
@@ -141,9 +141,9 @@ G.pyr={name:'Pirámide',d:'Forma parejas que sumen 13 para deshacer la pirámide
   const free=i=>{if(!P[i])return false;let r=0;while(idx(r+1,0)<=i)r++;const c=i-idx(r,0);if(r===6)return true;return !P[idx(r+1,c)]&&!P[idx(r+1,c+1)]};
   const deal=()=>{const d=deck52();P=d.slice(0,28);stock=d.slice(28);waste=[];sel=null;passes=1;done=false;hist=[];draw()};
   const val=c=>c.r;
-  const draw=()=>{let h='';for(let r=0;r<7;r++){h+='<div class="pyr">';for(let c=0;c<=r;c++){const i=idx(r,c),cd=P[i];h+=cd?fc(cd,`data-p="${i}"`,(free(i)?'fr':'bl')+(sel&&sel.p===i?' sl':'')):'<span class="fc gone"></span>'}h+='</div>'}$(el,'#py').innerHTML=h;
-    $(el,'#stk').innerHTML=stock.length?`<span class="fc dn" data-s="1"><small>${stock.length}</small></span>`:(passes<3?'<span class="fc empty" data-s="1">↻</span>':'<span class="fc empty"></span>');
-    $(el,'#wst').innerHTML=waste.length?fc(waste[waste.length-1],'data-w="1"','fr'+(sel&&sel.w?' sl':'')):'<span class="fc empty"></span>';
+  const draw=()=>{let h='';for(let r=0;r<7;r++){h+='<div class="pyr">';for(let c=0;c<=r;c++){const i=idx(r,c),cd=P[i];h+=cd?fc(cd,`data-p="${i}"`,(free(i)?'fr':'bl')+(sel&&sel.p===i?' sl':'')):'<span class="naipe gone"></span>'}h+='</div>'}$(el,'#py').innerHTML=h;
+    $(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:(passes<3?'<span class="naipe empty" data-s="1">↻</span>':'<span class="naipe empty"></span>');
+    $(el,'#wst').innerHTML=waste.length?fc(waste[waste.length-1],'data-w="1"','fr'+(sel&&sel.w?' sl':'')):'<span class="naipe empty"></span>';
     const left=P.filter(Boolean).length;$(el,'#lf').textContent=left;$(el,'#ps').textContent=passes+'/3';$(el,'#un').disabled=!hist.length;
     $(el,'#st').textContent=done?'¡Pirámide despejada!':sel?'Elige otra carta que sume 13':'Toca cartas libres que sumen 13'};
   const snap=()=>hist.push({P:P.slice(),stock:stock.slice(),waste:waste.slice(),passes});
@@ -169,7 +169,7 @@ G.cgolf={name:'Golf de cartas',d:'Sube o baja de una en una hasta vaciar las col
   const ok=c=>{const t=pile[pile.length-1];return Math.abs(c.r-t.r)===1};
   const moves=()=>C.some(col=>col.length&&ok(col[col.length-1]));
   const draw=()=>{$(el,'#cg').innerHTML=C.map((col,k)=>`<div class="cgc">${col.map((c,j)=>fc(c,j===col.length-1?`data-c="${k}"`:'',j===col.length-1&&ok(c)?'fr pl':''))
-      .join('')}</div>`).join('');$(el,'#stk').innerHTML=stock.length?`<span class="fc dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="fc empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
+      .join('')}</div>`).join('');$(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="naipe empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
     const left=C.reduce((a,c)=>a+c.length,0);$(el,'#lf').textContent=left;$(el,'#mz').textContent=stock.length;$(el,'#un').disabled=!hist.length||done;
     $(el,'#st').textContent=done?(left?`Fin: quedan ${left} cartas`:'¡Todas las columnas vacías!'):'Toca una carta una más o una menos que la de la pila'};
   const finish=()=>{done=true;const left=C.reduce((a,c)=>a+c.length,0);store.set('cgolfplayed',store.get('cgolfplayed',0)+1);const b=store.get('cgolfbest',99);if(left<b||store.get('cgolfplayed',0)===1){store.set('cgolfbest',left);$(el,'#bs').textContent=left}draw();left===0?win('¡Golf perfecto!'):left<=5?win('¡Solo '+left+' cartas!'):(sfx.good(),toast('Quedan '+left))};
@@ -192,7 +192,7 @@ G.peaks={name:'Tres picos',d:'Despeja tres montañas de cartas encadenando escal
   const ok=c=>{const t=pile[pile.length-1],d=Math.abs(c.r-t.r);return d===1||d===12};
   const draw=()=>{const pos=[[2,8,14],[1,3,7,9,13,15],[0,2,4,6,8,10,12,14,16],[-1,1,3,5,7,9,11,13,15,17]];
     $(el,'#pk').innerHTML=ROWS.map((r,ri)=>r.map((i,k)=>T[i]?`<div class="pkc" style="left:${(pos[ri][k]+2)/20*100}%;top:${ri*17}%">${freeI(i)?fc(T[i],`data-i="${i}"`,ok(T[i])?'fr pl':'fr'):fc({u:false})}</div>`:'').join('')).join('');
-    $(el,'#stk').innerHTML=stock.length?`<span class="fc dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="fc empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
+    $(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="naipe empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
     $(el,'#sc').textContent=fmt(score);$(el,'#ch').textContent=chain;$(el,'#st').textContent=done?(T.some(Boolean)?'Fin de la partida':'¡Tres picos despejados!'):'Toca una carta una más o una menos'};
   const end=()=>{done=true;if(!T.some(Boolean))score+=stock.length*50+500;draw();if(score>store.get('peaksbest',0)){store.set('peaksbest',score);$(el,'#bs').textContent=fmt(score);win('¡Récord: '+fmt(score)+'!')}else if(!T.some(Boolean))win('¡Despejado!');else sfx.good()};
   const anyMove=()=>T.some((c,i)=>c&&freeI(i)&&ok(c));
@@ -236,7 +236,7 @@ G.eights={name:'Ocho locos',d:'Empareja palo o número y usa los ochos para camb
   const drawCard=()=>{if(!stock.length){const t=pile.pop();stock=shuf(pile);pile=[t]}return stock.pop()};
   const deal=()=>{clearTimeout(tmr);const d=deck52();H=Array.from({length:nOpp+1},(_,k)=>d.splice(0,nOpp>1?5:7));stock=d;let t;do{t=stock.pop();if(t.r===8){stock.unshift(t);t=null}}while(!t);pile=[t];suit=t.s;turn=0;done=false;drew=false;choose=false;$(el,'#sw').hidden=true;draw('Te toca');};
   const sortH=()=>H[0].sort((a,b)=>a.s-b.s||a.r-b.r);
-  const draw=m=>{sortH();$(el,'#tb').innerHTML=`<div class="e8o">${H.slice(1).map((h,k)=>`<span class="${turn===k+1&&!done?'on':''}">${NM[k+1]}<b>${h.length}</b></span>`).join('')}</div><div class="e8c"><span class="fc dn stk"><small>${stock.length}</small></span>${fc(top())}<span class="e8suit ${suit===1||suit===2?'r':''}">${SU[suit]}</span></div>`;
+  const draw=m=>{sortH();$(el,'#tb').innerHTML=`<div class="e8o">${H.slice(1).map((h,k)=>`<span class="${turn===k+1&&!done?'on':''}">${NM[k+1]}<b>${h.length}</b></span>`).join('')}</div><div class="e8c"><span class="naipe dn stk"><small>${stock.length}</small></span>${fc(top())}<span class="e8suit ${suit===1||suit===2?'r':''}">${SU[suit]}</span></div>`;
     $(el,'#hd').innerHTML=H[0].map((c,i)=>fc(c,`data-i="${i}"`,turn===0&&!done&&!choose&&can(c)?'pl':'dim')).join('');$(el,'#dr').disabled=done||turn!==0||choose;$(el,'#dr').textContent=drew?'Pasar':'Robar';if(m)$(el,'#st').textContent=m};
   const endTurn=()=>{if(!H[turn].length){done=true;if(turn===0){store.set('eightwins',store.get('eightwins',0)+1);$(el,'#wn').textContent=store.get('eightwins',0);draw('¡Has ganado!');win('¡Ocho locos ganado!')}else{draw(`${A.gn(NM[turn])}`);sfx.lose()}return}
     turn=(turn+1)%H.length;drew=false;if(turn===0){draw('Te toca');return}draw(`Juega ${NM[turn]}…`);tmr=setTimeout(cpu,800)};
@@ -256,10 +256,10 @@ G.hilo={name:'Mayor o menor',d:'¿La siguiente carta será más alta o más baja
   rec:()=>{const b=store.get('hilobest',0);return b?'Mejor racha '+b:''},
   mount(el){
   let d,cur,streak,over;
-  el.innerHTML=head('',chip('rc','Racha',0)+chip('bs','Mejor',store.get('hilobest',0)))+`<div class="hl" id="hl"></div><div class="status" id="st" aria-live="polite"></div><div class="bar hlb"><button class="btn" id="lo">Menor ↓</button><button class="btn pri" id="hi">Mayor ↑</button></div>`;
+  el.innerHTML=head('',chip('rc','Racha',0)+chip('bs','Mejor',store.get('hilobest',0)))+`<div class="hilo" id="hl"></div><div class="status" id="st" aria-live="polite"></div><div class="bar hlb"><button class="btn" id="lo">Menor ↓</button><button class="btn pri" id="hi">Mayor ↑</button></div>`;
   const start=()=>{d=deck52();cur=d.pop();streak=0;over=false;draw('¿Mayor o menor?')};
   const odds=()=>{const hi=d.filter(c=>c.r>cur.r).length,lo=d.filter(c=>c.r<cur.r).length,n=d.length||1;return[Math.round(lo/n*100),Math.round(hi/n*100)]};
-  const draw=(m,nx)=>{const[o1,o2]=odds();$(el,'#hl').innerHTML=`<div class="hlc">${fc(cur,'','big')}${nx?fc(nx,'','big in'):'<span class="fc dn big"></span>'}</div><div class="hlo"><span>Menor: ${o1}%</span><span>Quedan ${d.length}</span><span>Mayor: ${o2}%</span></div>`;
+  const draw=(m,nx)=>{const[o1,o2]=odds();$(el,'#hl').innerHTML=`<div class="hlc">${fc(cur,'','big')}${nx?fc(nx,'','big in'):'<span class="naipe dn big"></span>'}</div><div class="hlo"><span>Menor: ${o1}%</span><span>Quedan ${d.length}</span><span>Mayor: ${o2}%</span></div>`;
     $(el,'#rc').textContent=streak;$(el,'#st').textContent=m;$(el,'#lo').textContent=over?'Otra vez':'Menor ↓';$(el,'#hi').hidden=over};
   const guess=up=>{if(over){start();return}if(!d.length){d=deck52()}const nx=d.pop();const r=nx.r===cur.r?0:(nx.r>cur.r)===up?1:-1;
     if(r>0){streak++;sfx.good();if(streak>store.get('hilobest',0)){store.set('hilobest',streak);$(el,'#bs').textContent=streak;if(streak%5===0)win('¡Racha de '+streak+'!')}}else if(r<0){over=true;sfx.lose()}else sfx.tap();

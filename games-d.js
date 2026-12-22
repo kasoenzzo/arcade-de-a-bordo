@@ -36,7 +36,7 @@ G.drafts={name:'Damas',d:'Captura obligatoria y saltos encadenados',p:'1–2',ac
       if(!over&&p&&movable.has(i)&&(mode==='2p'||turn==='r'))cl.push('can');
       return `<button data-i="${i}" class="${cl.join(' ')}" ${dk?'':'tabindex="-1" aria-hidden="true"'}>${p?`<i class="pc ${p.toLowerCase()}${K(p)?' k':''}"></i>`:''}</button>`}).join('');
     $(el,'#rc').textContent=b.filter(p=>own(p,'r')).length;$(el,'#wc').textContent=b.filter(p=>own(p,'w')).length;
-    $(el,'#st').textContent=over?(ms.length?'Tablas':`${nm(turn==='r'?'w':'r')} ${mode==='cpu'&&turn==='w'?'ganas':'gana'}`):(mode==='cpu'&&turn==='w'?'La máquina piensa…':`Turno: ${nm(turn)}${ms[0]&&ms[0].caps.length?' · captura obligatoria':''}`)};
+    $(el,'#st').textContent=over?(ms.length?'Tablas':`${nm(turn==='r'?'w':'r')} ${mode==='cpu'&&turn==='w'?'ganas':'gana'}`):(mode==='cpu'&&turn==='w'?'La máquina piensa…':`${A.tt(nm(turn))}${ms[0]&&ms[0].caps.length?' · captura obligatoria':''}`)};
   const play=m=>{if(mode==='2p'||turn==='r')hist.push({b:b.slice(),turn,plies});b=apply(b,m);m.caps.length?sfx.pop():sfx.move();turn=turn==='r'?'w':'r';sel=-1;plies++;ms=moves(b,turn);
     if(!ms.length||plies>300){over=true;draw();if(!ms.length){const rw=turn==='w';if(mode==='cpu'&&rw)store.set('dmwins',store.get('dmwins',0)+1);(mode==='2p'&&A.duel(rw?1:2)),result(mode,rw||mode==='2p',mode==='cpu'?(rw?'¡Ganas!':'Gana la máquina'):`¡Ganan las ${rw?'rojas':'blancas'}!`)}else toast('Tablas');return}
     draw();if(mode==='cpu'&&turn==='w'){clearTimeout(timer);timer=setTimeout(()=>{let bm=ms[0],bv=-1e9;for(const m2 of shuf(ms.slice())){const v=mm(apply(b,m2),'r',lvD[lv]-1,-1e9,1e9)+Math.random()*(lv==='1'?60:3);if(v>bv){bv=v;bm=m2}}play(bm)},250)}};

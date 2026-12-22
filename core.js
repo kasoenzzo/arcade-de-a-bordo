@@ -19,7 +19,11 @@ const swipe=(node,fn,tap)=>{let t0=null;node.addEventListener('touchstart',e=>{t
     if(Math.max(Math.abs(dx),Math.abs(dy))<24){tap&&tap();return}fn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:0):(dy>0?3:2))});
   node.addEventListener('touchmove',e=>e.preventDefault(),{passive:false})};
 const norm=w=>w.toUpperCase().replace(/Ñ/g,'#').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/#/g,'Ñ');
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+/* vibración: motor háptico nativo en la app; navigator.vibrate en el navegador */
+let hapT=0;const nat=()=>{try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics}catch(e){return null}};
+const hapOn=()=>store.get('haptic',true);
+const hap=k=>{const H=nat(),t=Date.now();if(!H||!hapOn()||t-hapT<55)return;hapT=t;try{const r=k==='ok'?H.notification({type:'SUCCESS'}):k==='no'?H.notification({type:'WARNING'}):H.impact({style:k==='mid'?'MEDIUM':'LIGHT'});r&&r.catch&&r.catch(()=>{})}catch(e){}};
+const buzz=ms=>{if(!hapOn())return;if(nat()){hap('mid');return}try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ---- Sonido sintetizado (funciona sin conexión) ---- */
 let ac=null,muted=store.get('mute',false);
@@ -74,7 +78,8 @@ const toast=m=>{if(!tEl){tEl=document.createElement('div');tEl.className='toast'
   tEl.textContent=m;tEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>tEl.classList.remove('on'),2400)};
 const EV={},on=(n,f)=>{(EV[n]||(EV[n]=[])).push(f)},emit=(n,d)=>(EV[n]||[]).forEach(f=>{try{f(d)}catch(e){}});
 const celebrate=m=>{sfx.win();confetti();buzz([30,40,30]);if(m)toast(m)};
-const win=m=>{celebrate(m);emit('win',m)};
+const win=m=>{celebrate(EV.card&&EV.card[0](m)?'':m);emit('win',m)};
+for(const[k,h]of[['tap','l'],['move','l'],['pop','l'],['good','l'],['bad','no'],['win','ok'],['lose','no']]){const f=sfx[k];if(f)sfx[k]=(...a)=>{hap(h);if(k==='lose')emit('lose');return f(...a)}}
 /* récord: devuelve true si es nuevo; lower=true para tiempos o movimientos */
 const record=(k,v,lower)=>{const b=store.get(k,0);if(!b||(lower?v<b:v>b)){store.set(k,v);return true}return false};
 
@@ -92,5 +97,7 @@ const I={
 
 return{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,swipe,norm,buzz,sfx,setMute,isMuted:()=>muted,P:(i,alt)=>{const n=(store.get('names',['',''])[i-1]||'').trim();return n||alt||'Jugador '+i},confetti,toast,win,celebrate,setVol,setMusic,getVol:()=>vol,on,emit,record,I,G:{},keyH:null,cur:''};
 })();
-{const me=n=>typeof n==='string'&&/^Tú(\s|$)/.test(n);ARC.tt=(n,s)=>me(n)?(s?'Empiezas tú':'Te toca')+n.slice(2):(s?'Empieza ':'Turno de ')+n;ARC.gn=n=>me(n)?'Ganas tú'+n.slice(2):'Gana '+n;}
-ARC.vb=(n,a,b)=>(typeof n==='string'&&/^Tú(\s|$)/.test(n))?n+' '+b:n+' '+a;
+{const me=n=>typeof n==='string'&&/^Tú(\s|$)/.test(n);ARC.tt=(n,s)=>me(n)?(s?'Empiezas tú':'Te toca')+n.slice(2):(s?'Empieza ':'Turno de ')+String(n).replace(/^La máquina/,'la máquina');ARC.gn=n=>me(n)?'Ganas tú'+n.slice(2):'Gana '+String(n).replace(/^La máquina/,'la máquina');}
+/* «La máquina gana» / «Ganas»: en segunda persona se omite el pronombre */
+ARC.vb=(n,a,b)=>/^Tú(\s|$)/.test(String(n))?b[0].toUpperCase()+b.slice(1):n+' '+a;
+ARC.low=n=>String(n).replace(/^La máquina/,'la máquina');

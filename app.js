@@ -154,12 +154,10 @@ const rankOf=n=>{let r=RANKS[0],nx=null;for(let i=0;i<RANKS.length;i++){if(n>=RA
 const dayIdx=()=>{const d=new Date(),k=d.getFullYear()*372+d.getMonth()*31+d.getDate();return(k*2654435761>>>0)%ORDER.length};
 const hm=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')} min`:`${m} min`};
 const hhmm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-const card=(id,i)=>{const g=G[id],rc=g.rec&&g.rec(),pl=store.get('played',[]).includes(id);
-  return `<button class="gc" data-g="${id}" style="--ac:var(--${g.ac});--i:${i}"><span class="art">${art(id)}${pl?'':'<span class="nw">Nuevo</span>'}</span><span class="nm">${g.name}</span><span class="ds">${g.d}</span>${rc?`<span class="rec">${rc}</span>`:`<span class="pp">${g.p==='1'?'1 jugador':g.p==='2'?'2 jugadores':'1 o 2 jugadores'}</span>`}</button>`};
-
 /* ===== Portada: maleta de pegatinas ===== */
 const TERM={arcade:'A',puzles:'B',mente:'C',cartas:'D',estrategia:'E',dos:'F'};
 const POP=['sol','chess','sudoku','n2048','word','minas','blocks','snake','mahjong','hang','ttt','c4','spider','free','bricks','ws','fleet','domino','mem','sort','pipes','flow','gems','bub','rev','drafts','parchis','oca','snl','fruit','knife','jump','tiles','hoop','pen','pop','bj','brisca','siete','vpoker','pyr','peaks','hilo','eights','cinq','cgolf','farkle','dice','pig','draw','tug','hockey','pong','duel','dots','uttt','mill','gomoku','mancala','plane','stack','inv','ast','run','cross','moles','golf','cave','cars','cswitch','toss','def','rush','klot','soko','peg','p15','nono','kk','bin','ice','lights','mind','flood','maze','hanoi','cifras','anag','calc','t24','caps','stroop','series','schulte','vmem','simon','hex','ataxx','nim','darts','bowl'];
+for(const k in G){const r=G[k].rec;if(r)G[k].rec=()=>{const t=r();return typeof t==='string'?t.replace(/^1 ganadas/,'1 ganada'):t}}
 const byPlay=()=>{const t=(P().time)||{},pr=id=>{const i=POP.indexOf(id);return i<0?999:i};return ids=>ids.slice().sort((a,b)=>((t[b]||0)-(t[a]||0))||pr(a)-pr(b))};
 const gateOf=id=>{const g=G[id],ids=ORDER.filter(x=>G[x]&&G[x].cat===g.cat);return TERM[g.cat]+String(ids.indexOf(id)+1).padStart(2,'0')};
 const SIZES=['L','M','M','S','S','S','W','M','S','S','M','L','S','W','M','S'],SHAPES={L:['c','r'],M:['r','t','p'],S:['c','r','t'],W:['p','r','t']},SKINS=['a','k','w'];
@@ -168,21 +166,21 @@ const home=()=>{const n=ORDER.length,last=store.get('last',''),played=store.get(
   app.innerHTML=`<div class="view home suit">
   <div class="handle" aria-hidden="true"></div>
   <header class="sh2"><div class="logo2"><b>ARCADE</b><span>de a bordo</span></div><div class="cnt"><b>${played.length}</b><span>de ${n}<br>pegatinas</span></div></header>
+  <section class="quick"><h2>${played.length>3?'Los que más juegas':'Los más jugados'}</h2><div class="qrow">${byPlay()(ORDER).slice(0,10).map((id,i)=>`<button class="qk" data-g="${id}" style="--ac:var(--${G[id].ac});--r:${[-4,3,-2,5,-3][i%5]}deg"><span>${art(id)}</span><b>${G[id].name}</b></button>`).join('')}</div></section>
   <section class="tagwrap"><svg class="string" viewBox="0 0 120 90" aria-hidden="true"><path d="M118 2 C80 10 60 60 14 78" fill="none" stroke="#fff4d6" stroke-width="3" stroke-linecap="round"></path></svg>
     <button class="tag2" data-g="${dId}" style="--ac:var(--${dg.ac})"><i class="hole"></i><span class="tg-t"><small>Etiqueta · Juego del día</small><b>${dg.name}</b><span>${dg.d}</span><em>Toca para facturar y jugar</em></span><span class="tg-art">${art(dId)}</span></button></section>
-  <section class="claim" id="fl"></section>
-  <div class="cta2"><button class="fragil" id="rnd"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>Frágil · Sorpréndeme</span></button></div>
   <div class="duo"><button class="rank" id="rkb"><small>Pasaporte</small><b>${rk[1]}</b><span>${nx?`${nx[0]-played.length} para ${nx[1]}`:'¡Colección completa!'}</span></button>
     ${G[last]?`<button class="cont2" data-g="${last}" style="--ac:var(--${G[last].ac})"><span class="c-art">${art(last)}</span><span><small>${(()=>{const c=store.get('chgame',null),d=store.get('sdk',null);const SV={sol:'sv_sol',free:'sv_free',spider:'sv_spider',mahjong:'sv_mj',drafts:'sv_dm',rev:'sv_rv',gomoku:'sv_gk',bin:'binsave',kk:'kksave'};return last==='chess'&&c&&c.moves&&c.moves.length&&!c.over||last==='sudoku'&&d&&!d.done||last==='n2048'&&store.get('2048',null)||SV[last]&&store.get(SV[last],null)?'Partida a medias':'Seguir con'})()}</small><b>${G[last].name}</b></span></button>`:`<div class="cont2 empty2"><span><small>Tu primera pegatina</small><b>Elige un juego</b></span></div>`}</div>
-  ${missionCard()}${duelCard()}<div id="ins">${installCard()}</div>
+  <div class="cta2"><button class="fragil" id="rnd"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>Frágil · Sorpréndeme</span></button></div>
+  ${missionCard()}<section class="claim" id="fl"></section>${duelCard()}<div id="ins">${installCard()}</div>
   <nav class="straps" id="cb"><button data-f="find" class="srch" aria-label="Buscar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button><button data-f="all">Todas <small>${n}</small></button>${store.get('favs',[]).filter(x=>G[x]).length?`<button data-f="fav">Favoritos <small>${store.get('favs',[]).filter(x=>G[x]).length}</small></button>`:''}${CATS.map(([k,t])=>`<button data-f="${k}">${t} <small>${ORDER.filter(id=>G[id]&&G[id].cat===k).length}</small></button>`).join('')}<button data-f="new">Sin estrenar <small>${n-played.length}</small></button></nav>
   <p class="ordh" id="ordh"></p><div class="coll" id="allg"></div>
   <footer class="sfoot2"><button id="nite" class="nite">${store.get('night',false)?'Modo noche activado':'Activar modo noche'}</button><span>${n} juegos · ${played.length} pegatinas</span></footer></div>`;
   const sticker=(id,i)=>{const g=G[id],sz=SIZES[i%SIZES.length],sh=SHAPES[sz][(i*7+3)%SHAPES[sz].length],sk=SKINS[(i*5+1)%3],p=played.includes(id),rc=g.rec&&g.rec(),rot=((i*47)%13)-6;
-    return `<button class="stk z-${sz} q-${sh} k-${sk}${p?'':' fresh'}" data-g="${id}" style="--ac:var(--${g.ac});--r:${rot}deg;--i:${Math.min(i,18)};--nl:${Math.max(6,Math.max(...g.name.split(' ').map(w=>w.length)))}"><span class="sk-in"><span class="sk-art">${art(id)}</span><b>${g.name}</b><small>${p?(rc||CATNAME[g.cat]):(sz==='S'||sh==='c'?'Nuevo':'Sin estrenar')}</small></span>${p?'':'<i class="peel" aria-hidden="true"></i>'}</button>`};
+    return `<button class="stk z-${sz} q-${sh} k-${sk}${p?'':' fresh'}" data-g="${id}" style="--ac:var(--${g.ac});--r:${rot}deg;--i:${Math.min(i,18)};--nl:${Math.max(6,Math.max(...g.name.split(' ').map(w=>w.length)))}"><span class="sk-in"><span class="sk-art">${art(id)}</span><b>${g.name}</b><small>${p&&rc||({mente:'Mente',cartas:'Cartas',dos:'A dos'})[g.cat]||CATNAME[g.cat]}</small></span>${p?'':'<i class="peel" aria-hidden="true"></i>'}</button>`};
   const drawGrid=slap=>{$(app,'#cb').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
     const favs=store.get('favs',[]).filter(x=>G[x]);if(filt==='fav'&&!favs.length)filt='all';const ids=filt==='all'?ORDER:filt==='new'?ORDER.filter(id=>!played.includes(id)):filt==='fav'?favs:filt==='q'?ORDER.filter(id=>A.norm(G[id].name+' '+G[id].d+' '+(CATNAME[G[id].cat]||'')).includes(A.norm(query))):ORDER.filter(id=>G[id].cat===filt);
-    const ord=(filt==='fav'||filt==='q')?ids:byPlay()(ids);const oh=$(app,'#ordh');if(oh)oh.textContent=(filt==='fav'||filt==='q')?'':played.length?'Primero, los que más juegas':'Primero, los más jugados';const box=$(app,'#allg');box.classList.toggle('slap',!!slap);box.innerHTML=ord.length?ord.map(sticker).join(''):`<p class="empty2">${filt==='q'?'Ningún juego coincide':'¡Has estrenado todos los juegos!'}</p>`};
+    const ord=(filt==='fav'||filt==='q')?ids:byPlay()(ids);const oh=$(app,'#ordh');if(oh)oh.textContent=(filt==='fav'||filt==='q')?'':'';const box=$(app,'#allg');box.classList.toggle('slap',!!slap);box.innerHTML=ord.length?ord.map(sticker).join(''):`<p class="empty2">${filt==='q'?'Ningún juego coincide':'¡Has estrenado todos los juegos!'}</p>`};
   drawGrid(slapNext);slapNext=false;
   let query='';const cb=$(app,'#cb'),strapHTML=cb.innerHTML;
   const openFind=()=>{cb.innerHTML='<div class="findb"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="q" type="search" placeholder="Busca un juego" autocomplete="off" enterkeyhint="search"><button data-f="close" aria-label="Cerrar búsqueda">✕</button></div>';const q=$(cb,'#q');q.focus();
@@ -192,14 +190,14 @@ const home=()=>{const n=ORDER.length,last=store.get('last',''),played=store.get(
   $(app,'#nite').onclick=e=>{const v=!store.get('night',false);store.set('night',v);document.documentElement.classList.toggle('night',v);e.currentTarget.textContent=v?'Modo noche activado':'Activar modo noche';sfx.tap()};
   app.querySelectorAll('.msn .ms1').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g){sfx.tap();go(b.dataset.g,b)}else if(b.dataset.mf){filt=b.dataset.mf;store.set('filt',filt);sfx.pop();drawGrid(true);const c=$(app,'#cb');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}}));
   $(app,'#allg').onclick=e=>{const s=e.target.closest('.stk');if(s){sfx.tap();go(s.dataset.g,s)}};
-  app.querySelectorAll('.tag2,.cont2[data-g]').forEach(b=>b.addEventListener('click',()=>{sfx.tap();go(b.dataset.g,b)}));
+  app.querySelectorAll('.tag2,.qk,.cont2[data-g]').forEach(b=>b.addEventListener('click',()=>{sfx.tap();go(b.dataset.g,b)}));
   $(app,'#rnd').onclick=e=>{const pool=ORDER.filter(id=>!played.includes(id)),src=pool.length&&Math.random()<.7?pool:ORDER;go(src[Math.random()*src.length|0],e.currentTarget)};
   /* etiqueta de facturación con la cuenta atrás */
   const fl=$(app,'#fl');
   const drawFlight=()=>{const f=store.get('flight',null),now=Date.now();
     const stub=`<div class="cl-stub"><b>AB040</b><svg viewBox="0 0 60 18" preserveAspectRatio="none">${Array.from({length:22},(_,i)=>`<rect x="${i*2.7}" y="0" width="${1+(i*7%3)*.6}" height="18"/>`).join('')}</svg></div>`;
     const dh=store.get('flh',2),dtxt=h=>{const m=Math.round(h*60);return (Math.floor(m/60)?Math.floor(m/60)+' h':'')+(m%60?(Math.floor(m/60)?' ':'')+m%60+' min':'')};
-    if(!f){fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>Etiqueta de facturación</small><b>¿Cuánto dura tu vuelo?</b><div class="dsel"><button data-d="-1" aria-label="Media hora menos">−</button><output>${dtxt(dh)}</output><button data-d="1" aria-label="Media hora más">+</button></div><div class="hrs" id="fh">${[1,2,3,5,8,12].map(h=>`<button data-h="${h}" class="${h===dh?'on':''}">${h} h</button>`).join('')}</div><button class="go2" id="fst">Facturar y despegar</button></div></div>`;return}
+    if(!f){fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>Etiqueta de facturación</small><b>¿Cuánto dura tu vuelo?</b><div class="dsel"><button data-d="-1" aria-label="Media hora menos">−</button><output>${dtxt(dh)}</output><button data-d="1" aria-label="Media hora más">+</button></div><button class="go2" id="fst">Facturar y despegar</button></div></div>`;return}
     const end=f.t0+f.h*3600e3,left=end-now,t=clamp((now-f.t0)/(f.h*3600e3),0,1),landed=left<=0;if(landed&&!f.l){f.l=1;store.set('flight',f);const p=P();p.landed++;saveP(p);setTimeout(checkProg,800)}
     fl.innerHTML=`<div class="cl">${stub}<div class="cl-b"><small>${landed?'Aterrizado':'Tiempo de vuelo restante'}</small><b class="big">${landed?'¡Bienvenido!':hm(left)}</b>
       <div class="trk"><i style="width:${t*100}%"></i><span style="left:${t*100}%"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor" transform="rotate(90 12 12)"/></svg></span></div>
@@ -233,6 +231,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
       <button class="set1" id="s-snd"><span>Efectos de sonido</span><i class="tgl${A.isMuted()?'':' on'}"></i></button>
       <div class="set1 vol"><span>Volumen</span><input type="range" id="s-vol" min="0" max="1" step="0.05" value="${A.getVol()}" aria-label="Volumen"></div>
       <button class="set1" id="s-mus"><span>Música ambiente<small>Melodía suave y relajada mientras juegas</small></span><i class="tgl${store.get('music',false)?' on':''}"></i></button></div>
+    <div class="sets"><button class="set1" id="s-hap"><span>Vibración<small>Un toque suave al jugar y al ganar</small></span><i class="tgl${store.get('haptic',true)?' on':''}"></i></button></div>
     <h3 class="ph3">Copia de seguridad</h3><div class="sets">
       <p class="bk-note">${store.get('bkt',0)?'Última copia: '+new Date(store.get('bkt',0)).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):'Tu progreso solo está en este móvil. Guarda una copia en Archivos o en tus notas por si cambias de móvil o se borran los datos.'}</p>
       <button class="set1" id="s-bk"><span>Guardar copia<small>Crea un archivo con todo tu progreso</small></span></button>
@@ -250,6 +249,7 @@ const passport=()=>{const p=checkProg(true),played=store.get('played',[]).filter
   app.querySelectorAll('.msn .ms1[data-g]').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
   $(app,'#s-snd').onclick=e=>{const m=!A.isMuted();A.setMute(m);e.currentTarget.querySelector(".tgl").classList.toggle('on',!m);if(!m)sfx.tap()};
   $(app,'#s-vol').oninput=e=>{A.setVol(+e.target.value)};$(app,'#s-vol').onchange=()=>sfx.good();
+  $(app,'#s-hap').onclick=e=>{const v=!store.get('haptic',true);store.set('haptic',v);e.currentTarget.querySelector('.tgl').classList.toggle('on',v);if(v)A.buzz(25)};
   $(app,'#s-mus').onclick=e=>{const v=!store.get('music',false);A.setMusic(v);e.currentTarget.querySelector('.tgl').classList.toggle('on',v)};
   const saveNames=()=>{store.set('names',[$(app,'#n1').value.trim(),$(app,'#n2').value.trim()])};$(app,'#n1').onchange=saveNames;$(app,'#n2').onchange=saveNames;$(app,'#n1').oninput=saveNames;$(app,'#n2').oninput=saveNames;
   app.querySelectorAll('.gs1').forEach(b=>b.onclick=()=>{sfx.tap();go(b.dataset.g,b)});
@@ -393,7 +393,28 @@ const stamp=id=>{{const p=P(),d=today(p);p.opens=p.opens||{};p.opens[id]=(p.open
   const pl=store.get('played',[]);const r=store.get('recent',[]);store.set('recent',[id,...r.filter(x=>x!==id)].slice(0,8));
   if(pl.includes(id))return;const[before]=rankOf(pl.filter(x=>G[x]).length);pl.push(id);store.set('played',pl);const sd=store.get('stampd',{});sd[id]=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'short'}).replace('.','').toUpperCase();store.set('stampd',sd);const[after]=rankOf(pl.filter(x=>G[x]).length);
   setTimeout(()=>{if(after[1]!==before[1])notify('¡Nuevo rango: '+after[1]+'!',true);else notify('Nuevo sello en tu pasaporte · '+pl.length+' de '+ORDER.length,false)},900)};
-const game=id=>{const g=G[id];store.set('last',id);stamp(id);document.documentElement.style.setProperty('--ac',`var(--${g.ac})`);document.documentElement.classList.add('ingame');
+/* ===== Tarjeta de resultado: repetir o pasar a otro juego ===== */
+const NOCARD=['chess','bj','siete','hilo','vpoker','tug','duel','draw','stroop'];
+let rcEl=null,rcT=0;
+const hideCard=()=>{clearTimeout(rcT);if(rcEl){const e=rcEl;rcEl=null;e.classList.add('out');setTimeout(()=>e.remove(),200)}};
+const hasCard=id=>id&&!NOCARD.includes(id)&&!$(app,'#gm canvas');
+const nextGame=id=>{const pl=store.get('played',[]),c=G[id].cat,L=byPlay()(ORDER).filter(x=>x!==id);return L.find(x=>G[x].cat===c&&!pl.includes(x))||L.find(x=>!pl.includes(x))||L.filter(x=>G[x].cat===c)[Math.random()*3|0]||L[0]};
+const again=()=>{const bs=[...document.querySelectorAll('#gm button')].filter(b=>!b.disabled&&b.offsetParent&&!b.closest('.seg'));
+  const nx=bs.find(b=>b.closest('.lvb')&&b.textContent.trim()==='›')||bs.find(b=>/^Nivel ›$/.test(b.textContent.trim()));if(nx)return[nx,'Siguiente nivel'];
+  const re=/^(nuev|otr|repartir|mezclar|empezar|siguiente|revancha|jugar)/i,b=bs.find(b=>b.matches('.pri')&&re.test(b.textContent.trim()))||bs.find(b=>re.test(b.textContent.trim()));return b?[b,b.textContent.trim()]:null};
+const card=(kind,msg)=>{const id=A.cur;if(!hasCard(id))return false;clearTimeout(rcT);rcT=setTimeout(()=>{if(A.cur!==id)return;hideCard();
+  const g=G[id],st=(($(app,'#gm .status')||{}).textContent||'').trim().replace(/^(Turno|Te toca|Juega ).*/,''),p=P(),w=(p.wbg||{})[id]||0,rc=g.rec&&g.rec(),ag=again(),nx=nextGame(id);
+  const title=kind==='win'?(msg||'¡Bien jugado!'):(st&&st.length<60?st:'Fin de la partida'),line=[kind==='win'&&st&&st.length<70&&!A.norm(title).includes(A.norm(st).replace(/[¡!.]/g,''))?st:'',rc||(w?w+(w===1?' victoria':' victorias'):'')].filter(Boolean).join(' · ');
+  const e=document.createElement('div');e.className='rescard';e.setAttribute('role','dialog');e.setAttribute('aria-label','Resultado');e.style.setProperty('--ac',`var(--${g.ac})`);
+  e.innerHTML=`<button class="x" aria-label="Ver el tablero">✕</button><div class="rc-top"><span class="gsk">${art(id)}</span><div><small>${kind==='win'?'Conseguido':'Otra vez será'}</small><h3></h3><p></p></div></div><div class="rc-b${ag?'':' one'}"><button class="btn" data-a="nx"><em>Probar otro</em>${G[nx].name}</button>${ag?'<button class="btn pri" data-a="ag"></button>':''}</div>`;
+  e.querySelector('h3').textContent=title;const pe=e.querySelector('p');pe.textContent=line;pe.hidden=!line;if(ag)e.querySelector('[data-a=ag]').textContent=ag[1];
+  e.onclick=v=>{const b=v.target.closest('button');if(!b)return;if(b.dataset.a==='ag'){hideCard();ag[0].isConnected?ag[0].click():(again()||[{click(){}}])[0].click()}else if(b.dataset.a==='nx'){hideCard();sfx.tap();go(nx,b)}else{sfx.tap();hideCard()}};
+  document.body.appendChild(e);rcEl=e},kind==='win'?1100:900);return true};
+A.on('card',m=>card('win',m));A.on('lose',()=>card('lose'));
+document.addEventListener('pointerdown',e=>{if(rcEl&&!rcEl.contains(e.target)){eat=Date.now();e.preventDefault();e.stopPropagation();hideCard()}},true);
+/* el toque que cierra la tarjeta no debe jugar también en el tablero */
+let eat=0;document.addEventListener('click',e=>{if(Date.now()-eat<450){eat=0;e.preventDefault();e.stopPropagation()}},true);
+const game=id=>{const g=G[id];store.set('last',id);stamp(id);document.documentElement.style.setProperty('--ac',`var(--${g.ac})`);document.documentElement.classList.add('ingame');document.documentElement.dataset.ac=g.ac;
   app.innerHTML=`<div class="gscreen"><div class="amb" aria-hidden="true"><i></i><i></i><i></i><b></b></div><div class="game">
     <div class="gbar"><button class="ib" id="bk" aria-label="Volver a los juegos">${I.back}</button>
       <div class="gt"><span class="gsk" style="--ac:var(--${g.ac})">${art(id)}</span><div><h2 style="--tl:${g.name.length}">${g.name}</h2><small>${CATNAME[g.cat]||''}</small></div></div>
@@ -405,8 +426,13 @@ const game=id=>{const g=G[id];store.set('last',id);stamp(id);document.documentEl
   $(app,'#sn').onclick=e=>{const m=!A.isMuted();A.setMute(m);const b=e.currentTarget;b.innerHTML=m?I.mute:I.snd;b.classList.toggle('off',m);if(!m)sfx.tap()};
   if(!store.get('seen_'+id,false)){const hx=$(app,'#hx');hx.hidden=false;hx.classList.add('first');store.set('seen_'+id,true);setTimeout(()=>document.addEventListener('pointerdown',()=>{hx.hidden=true;hx.classList.remove('first')},{once:true,capture:true}),300)}
   const gm=$(app,'#gm'),c=g.mount(gm);[...gm.children].forEach((ch,i)=>ch.style.setProperty('--n',i));gm.classList.add('stag');
+  /* encoge el tablero lo justo para que tablero y botones quepan sin desplazar la página */
+  const fitB=()=>{const sh=gm.querySelector(':scope>.shell,:scope>div>.shell,:scope>.felt');if(!sh||!gm.isConnected)return;const cv=sh.querySelector('canvas'),syn=()=>{if(cv&&cv.width)cv.style.height=cv.clientWidth*cv.height/cv.width+'px'};sh.style.width='';sh.style.marginInline='';syn();gm.style.setProperty('--gap','');
+    const low=()=>{let m=0;for(const c of gm.children)if(c.offsetHeight)m=Math.max(m,c.offsetTop+c.offsetHeight);return m+gm.offsetTop*(gm.offsetParent===gm.firstElementChild?.offsetParent?0:1)+(parseFloat(getComputedStyle(gm.parentElement).paddingBottom)||0)-innerHeight};
+    let o=low();if(o<=1)return;gm.style.setProperty('--gap','0px');o=low();if(o<=1)return;const w=sh.offsetWidth,h0=sh.offsetHeight,W=Math.max(w*.72,w*(1-o/h0)-2);sh.style.width=W+'px';sh.style.marginInline='auto';syn();if(sh.offsetHeight>h0-o*.4){sh.style.width='';sh.style.marginInline=''}};
+  fitB();const fT=setTimeout(fitB,300),onSeg=e=>{if(e.target.closest('.seg'))setTimeout(fitB,60)};gm.addEventListener('click',onSeg);addEventListener('resize',fitB);
   const onS=()=>{const b=$(app,'.gbar');if(b)b.classList.toggle('scrolled',scrollY>8)};addEventListener('scroll',onS,{passive:true});
-  return()=>{removeEventListener('scroll',onS);stopTick();A.cur='';c&&c()}};
+  return()=>{clearTimeout(fT);removeEventListener('resize',fitB);removeEventListener('scroll',onS);stopTick();hideCard();A.cur='';c&&c()}};
 
 let current=null,homeY=0,cameFrom=null,cardTop=null;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,6 +1,6 @@
 /* Juegos de tablero para uno o dos */
 (()=>{
-const A=ARC,{store,shuf,$,seg,segOn,chip,head,MODE,sfx,win,G}=A;
+const A=ARC,{store,shuf,$,seg,segOn,chip,head,MODE,sfx,win,toast,G}=A;
 const result=(mode,human,msg)=>{if(mode==='cpu'&&!human){sfx.lose();A.toast(msg)}else win(msg)};
 
 /* ===== Tres en raya ===== */
@@ -26,7 +26,7 @@ G.ttt={name:'Tres en raya',d:'Rápido, contra la máquina o a dos',p:'1–2',ac:
     `<div class="shell"><div class="ttt" id="tb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="rs">Borrar marcador</button><button class="btn pri" id="nw">Otra ronda</button></div>`;
   const draw=()=>{{const q=$(el,'#sx');if(q)q.nextElementSibling.textContent=nm('X')}{const q=$(el,'#so');if(q)q.nextElementSibling.textContent=nm('O')}$(el,'#tb').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v}${res&&res.l.includes(i)?' w':''}${i===lastI?' pop':''}" aria-label="Casilla ${i+1}">${v}</button>`).join('');
     $(el,'#sx').textContent=sc.X;$(el,'#so').textContent=sc.O;$(el,'#se').textContent=sc.E;
-    $(el,'#st').textContent=res?`${nm(res.p)} ${mode==='cpu'&&res.p==='X'?'ganas':'gana'} la ronda · toca el tablero para otra`:end?'Empate · toca el tablero para otra':mode==='cpu'&&turn==='O'?'La máquina piensa…':`Turno: ${nm(turn)} (${turn})`};
+    $(el,'#st').textContent=res?`${nm(res.p)} ${mode==='cpu'&&res.p==='X'?'ganas':'gana'} la ronda · toca el tablero para otra`:end?'Empate · toca el tablero para otra':mode==='cpu'&&turn==='O'?'La máquina piensa…':`${A.tt(nm(turn))} (${turn})`};
   $(el,'#tb').onclick=e=>{const x=e.target.closest('button');if(end){newRound();return}if(!x||(mode==='cpu'&&turn==='O'))return;play(+x.dataset.i)};
   $(el,'#nw').onclick=newRound;$(el,'#rs').onclick=()=>{sc={X:0,O:0,E:0};store.set('tttsc',sc);draw()};
   $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('tttmode',mode);segOn(el,'mode',mode);sc={X:0,O:0,E:0};store.set('tttsc',sc);starter='X';newRound()};
@@ -65,7 +65,7 @@ G.c4={name:'Cuatro en línea',d:'Cuatro fichas en línea gana',p:'1–2',ac:'sun
     `<div class="shell"><div class="c4" id="cb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="rs">Borrar marcador</button><button class="btn pri" id="nw">Otra ronda</button></div>`;
   const draw=()=>{{const q=$(el,'#s1');if(q)q.nextElementSibling.textContent=nm(1)}{const q=$(el,'#s2');if(q)q.nextElementSibling.textContent=nm(2)}$(el,'#cb').innerHTML=b.map((v,i)=>`<button data-c="${i%C}" class="${v?'p'+v:''}${res&&res.includes(i)?' w':''}${i===lastI?' drop':''}" style="--h:${(i/C|0)+1}" aria-label="Columna ${i%C+1}"></button>`).join('');
     $(el,'#s1').textContent=sc[1];$(el,'#s2').textContent=sc[2];$(el,'#se').textContent=sc.E;
-    $(el,'#st').innerHTML=res?`${dot(turn)} ${nm(turn)} ${mode==='cpu'&&turn===1?'ganas':'gana'}`:end?'Empate':mode==='cpu'&&turn===2?`${dot(2)} La máquina piensa…`:`${dot(turn)} Turno: ${nm(turn)}`};
+    $(el,'#st').innerHTML=res?`${dot(turn)} ${nm(turn)} ${mode==='cpu'&&turn===1?'ganas':'gana'}`:end?'Empate':mode==='cpu'&&turn===2?`${dot(2)} La máquina piensa…`:`${dot(turn)} ${A.tt(nm(turn))}`};
   $(el,'#cb').onclick=e=>{const x=e.target.closest('button');if(end){newRound();return}if(!x||(mode==='cpu'&&turn===2))return;play(+x.dataset.c)};
   $(el,'#nw').onclick=newRound;$(el,'#rs').onclick=()=>{sc={1:0,2:0,E:0};store.set('c4sc',sc);draw()};
   $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('c4mode',mode);segOn(el,'mode',mode);lvUI();sc={1:0,2:0,E:0};store.set('c4sc',sc);starter=1;newRound()};
@@ -101,7 +101,7 @@ G.rev={name:'Reversi',d:'Encierra fichas rivales para darles la vuelta',p:'1–2
   const draw=()=>{{const q=$(el,'#n1');if(q)q.nextElementSibling.textContent=nm(1)}{const q=$(el,'#n2');if(q)q.nextElementSibling.textContent=nm(2)}store.set('sv_rv',end?null:{b,turn,mode});const human=!(mode==='cpu'&&turn===2),hint=new Set(end||!human?[]:moves(turn));
     $(el,'#rv').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v?'b'+v:hint.has(i)?'hint':''}" aria-label="Casilla ${i+1}">${v||hint.has(i)?'<i></i>':''}</button>`).join('');
     const c1=b.filter(x=>x===1).length,c2=b.filter(x=>x===2).length;$(el,'#n1').textContent=c1;$(el,'#n2').textContent=c2;
-    $(el,'#st').textContent=end?(c1===c2?'Empate':`${c1>c2?nm(1):nm(2)} ${mode==='cpu'&&c1>c2?'ganas':'gana'} ${Math.max(c1,c2)} a ${Math.min(c1,c2)}`):(msg?msg+'. ':'')+(human?`Turno: ${nm(turn)}`:'La máquina piensa…')};
+    $(el,'#st').textContent=end?(c1===c2?'Empate':`${c1>c2?nm(1):nm(2)} ${mode==='cpu'&&c1>c2?'ganas':'gana'} ${Math.max(c1,c2)} a ${Math.min(c1,c2)}`):(msg?msg+'. ':'')+(human?`${A.tt(nm(turn))}`:'La máquina piensa…')};
   $(el,'#rv').onclick=e=>{const x=e.target.closest('button');if(!x||(mode==='cpu'&&turn===2))return;play(+x.dataset.i)};
   $(el,'#nw').onclick=newGame;
   $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('rvmode',mode);segOn(el,'mode',mode);lvUI();newGame()};
@@ -140,7 +140,7 @@ G.dots={name:'Puntos y cajas',d:'Cierra más cuadrados que tu rival',p:'1–2',a
       else if(Cc%2===0)x+=`<button class="v${v[r][c]?' p'+v[r][c]:''}${last==='v'+r+','+c?' lst':''}" data-t="v" data-r="${r}" data-c="${c}" aria-label="Línea vertical"></button>`;
       else x+=`<i class="bx${o[r][c]?' p'+o[r][c]:''}"></i>`}
     $(el,'#db').innerHTML=x;$(el,'#p1').textContent=sc[1];$(el,'#p2').textContent=sc[2];
-    $(el,'#st').textContent=end?(sc[1]===sc[2]?'Empate':`${nm(sc[1]>sc[2]?1:2)} ${mode==='cpu'&&sc[1]>sc[2]?'ganas':'gana'}`):mode==='cpu'&&turn===2?'La máquina piensa…':`Turno: ${nm(turn)}. Si cierras un cuadrado, repites.`};
+    $(el,'#st').textContent=end?(sc[1]===sc[2]?'Empate':`${nm(sc[1]>sc[2]?1:2)} ${mode==='cpu'&&sc[1]>sc[2]?'ganas':'gana'}`):mode==='cpu'&&turn===2?'La máquina piensa…':`${A.tt(nm(turn))}. Si cierras un cuadrado, repites.`};
   $(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;n=+x.dataset.v;store.set('dbn',n);segOn(el,'n',x.dataset.v);newGame()};
   $(el,'#db').onclick=e=>{const x=e.target.closest('button');if(end){newGame();return}if(!x||(mode==='cpu'&&turn===2))return;play(x.dataset.t,+x.dataset.r,+x.dataset.c)};
   $(el,'#nw').onclick=newGame;

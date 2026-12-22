@@ -2,6 +2,10 @@
 (()=>{
 const A=ARC,{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,sfx,win,toast,record,I,G}=A;
 const result=(mode,w,msg,lossMsg)=>{if(mode==='2p'){A.duel(w);win(msg)}else if(w===1)win(msg);else{sfx.lose();toast(lossMsg||msg)}};
+const LVS=[['1','Fácil'],['2','Normal'],['3','Difícil']];
+/* selector de nivel: solo se ve contra la máquina */
+const lvl=(el,key,mode,redo)=>{const v=store.get(key,'2');const d=$(el,'[data-seg=mode]');d.insertAdjacentHTML('afterend',seg('lv',LVS,v));const s=$(el,'[data-seg=lv]');s.hidden=mode()!=='cpu';
+  s.onclick=e=>{const x=e.target.closest('button');if(!x||x.classList.contains('on'))return;store.set(key,x.dataset.v);segOn(el,'lv',x.dataset.v);sfx.tap();redo()};d.addEventListener('click',()=>{s.hidden=mode()!=='cpu'});return()=>+store.get(key,'2')};
 const chips2=(el,mode,turn,n1,n2,a,b,done)=>{$(el,'#ch2').innerHTML=`<div class="chip${turn===1&&!done?' hgon':''}"><b>${a}</b><span>${n1}</span></div><div class="chip${turn===2&&!done?' hgon':''}"><b>${b}</b><span>${n2}</span></div>`};
 
 /* ===== Molino ===== */
@@ -12,38 +16,37 @@ G.mill={name:'Molino',d:'Forma filas de tres para quitar fichas al rival',p:'1�
   const P=[];[[0,0,6],[1,1,5],[2,2,4]].forEach(([r,a,b])=>{const m=3;[[a,a],[m,a],[b,a],[b,m],[b,b],[m,b],[a,b],[a,m]].forEach(p=>P.push(p))});
   const ADJ=P.map((_,i)=>{const r=i>>3,k=i&7,o=[r*8+(k+1)%8,r*8+(k+7)%8];if(k&1){if(r>0)o.push(i-8);if(r<2)o.push(i+8)}return o});
   const MILLS=[];for(let r=0;r<3;r++)for(const k of[0,2,4,6])MILLS.push([r*8+k,r*8+k+1,r*8+(k+2)%8]);for(const k of[1,3,5,7])MILLS.push([k,8+k,16+k]);
-  let mode=store.get('millmode','cpu'),b,turn,hand,sel,rem,done,tmr;
+  let mode=store.get('millmode','cpu'),b,turn,hand,sel,rem,done,tmr,level,quiet=0;
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="shell"><svg class="ml9" id="mb" viewBox="-0.6 -0.6 7.2 7.2"></svg></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):p===1?A.P(1,'Blancas'):A.P(2,'Negras');
   const inMill=(bd,i)=>MILLS.some(m=>m.includes(i)&&m.every(x=>bd[x]===bd[i]));
   const cnt=(bd,p)=>bd.filter(x=>x===p).length;
   const moves=(bd,p,h)=>{const o=[];if(h[p]>0){bd.forEach((x,i)=>{if(!x)o.push([-1,i])});return o}const fly=cnt(bd,p)===3;bd.forEach((x,i)=>{if(x!==p)return;(fly?bd.map((_,j)=>j):ADJ[i]).forEach(j=>{if(!bd[j])o.push([i,j])})});return o};
   const removable=(bd,p)=>{const own=bd.map((x,i)=>x===p?i:-1).filter(i=>i>=0),free=own.filter(i=>!inMill(bd,i));return free.length?free:own};
-  const newGame=()=>{clearTimeout(tmr);b=new Array(24).fill(0);turn=1;hand={1:9,2:9};sel=-1;rem=false;done=false;draw('Coloca una ficha');};
+  const newGame=()=>{clearTimeout(tmr);b=new Array(24).fill(0);turn=1;hand={1:9,2:9};quiet=0;sel=-1;rem=false;done=false;draw('Coloca una ficha');};
   const draw=m=>{const S=$(el,'#mb');let h='<g class="lines">';[0,1,2].forEach(r=>{const a=r,c=6-r;h+=`<rect x="${a}" y="${a}" width="${c-a}" height="${c-a}"/>`});h+='<path d="M3 0V2M3 4V6M0 3H2M4 3H6"/></g>';
     const tg=sel>=0?moves(b,turn,hand).filter(x=>x[0]===sel).map(x=>x[1]):[];const rm=rem?removable(b,3-turn):[];
     P.forEach(([x,y],i)=>{const v=b[i];h+=`<g data-i="${i}" class="pt${tg.includes(i)?' tg':''}${rm.includes(i)?' rm':''}${i===sel?' sl':''}"><circle class="hit" cx="${x}" cy="${y}" r=".42"/>${v?`<circle class="st s${v}" cx="${x}" cy="${y}" r=".34"/>`:`<circle class="dot" cx="${x}" cy="${y}" r=".1"/>`}</g>`});S.innerHTML=h;
     chips2(el,mode,turn,nm(1),nm(2),hand[1]?hand[1]+' por colocar':cnt(b,1)+' fichas',hand[2]?hand[2]+' por colocar':cnt(b,2)+' fichas',done);if(m)$(el,'#st').textContent=m};
-  const after=(p,to)=>{if(inMill(b,to)){rem=true;if(mode==='cpu'&&p===2){const r=removable(b,1);const pick=r.sort((x,y)=>ADJ[y].filter(j=>b[j]===1).length-ADJ[x].filter(j=>b[j]===1).length)[0];setTimeout(()=>{b[pick]=0;rem=false;sfx.bad();endTurn()},500);draw('La máquina hace molino');return}
-      sfx.good();draw(`¡Molino! ${nm(p)}: toca una ficha rival para quitarla`);return}endTurn()};
-  const endTurn=()=>{const o=3-turn;if(hand[o]===0&&(cnt(b,o)<3||!moves(b,o,hand).length)){done=true;draw(`${A.gn(nm(turn))}`);result(mode,turn,`¡${A.gn(nm(turn))}!`,'Gana la máquina');if(mode==='cpu'&&turn===1)store.set('millwins',store.get('millwins',0)+1);return}
-    turn=o;sel=-1;draw(hand[turn]?`${nm(turn)}: coloca una ficha`:`${nm(turn)}: mueve una ficha`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,650)};
-  const cpu=()=>{const ms=moves(b,2,hand);let best=null,bv=-1e9;for(const[f,t]of ms){const bd=b.slice();if(f>=0)bd[f]=0;bd[t]=2;let v=Math.random();if(inMill(bd,t))v+=100;
-      const bd2=b.slice();if(f>=0)bd2[f]=0;bd2[t]=1;if(inMill(bd2,t))v+=60;v+=ADJ[t].length*2;if(f>=0&&MILLS.some(m=>m.includes(f)&&m.filter(x=>b[x]===1).length===2&&!m.some(x=>b[x]===2&&x!==f)))v-=40;if(v>bv){bv=v;best=[f,t]}}
-    if(!best){endTurn();return}const[f,t]=best;if(f>=0)b[f]=0;else hand[2]--;b[t]=2;sfx.move();after(2,t)};
+  const after=(p,to)=>{if(inMill(b,to)){rem=true;sfx.good();draw(`¡Molino! ${nm(p)==='Tú'?'Toca':nm(p)+': toca'} una ficha rival para quitarla`);return}endTurn()};
+  const endTurn=()=>{const o=3-turn;if(hand[o]===0&&(cnt(b,o)<3||!moves(b,o,hand).length)){done=true;draw(`${A.gn(nm(turn))}`);if(mode==='cpu'&&turn===1)store.set('millwins',store.get('millwins',0)+1);result(mode,turn,`¡${A.gn(nm(turn))}!`,'Gana la máquina');return}
+    if(!hand[1]&&!hand[2]&&++quiet>=60){done=true;sfx.good();draw('Tablas: 30 jugadas seguidas sin molinos');return}
+    turn=o;sel=-1;draw(nm(turn)==='Tú'?(hand[1]?'Te toca: coloca una ficha':'Te toca: mueve una ficha'):`${nm(turn)}: ${hand[turn]?'coloca':'mueve'} una ficha`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,500)};
+  const cpu=()=>{const m=ARCAI.mill(b,hand,level());if(!m){endTurn();return}const[f,t,r]=m;if(f>=0)b[f]=0;else hand[2]--;b[t]=2;sfx.move();if(r<0){endTurn();return}
+    quiet=0;draw('La máquina hace molino');tmr=setTimeout(()=>{b[r]=0;sfx.bad();endTurn()},650)};
   $(el,'#mb').onclick=e=>{const g=e.target.closest('[data-i]');if(!g||done||(mode==='cpu'&&turn===2))return;const i=+g.dataset.i;
-    if(rem){if(!removable(b,3-turn).includes(i)){sfx.bad();return}b[i]=0;rem=false;sfx.pop();endTurn();return}
+    if(rem){if(!removable(b,3-turn).includes(i)){sfx.bad();return}b[i]=0;rem=false;quiet=0;sfx.pop();endTurn();return}
     if(hand[turn]>0){if(b[i])return;b[i]=turn;hand[turn]--;sfx.move();after(turn,i);return}
     if(b[i]===turn){sel=sel===i?-1:i;sfx.tap();draw();return}if(sel>=0&&!b[i]&&moves(b,turn,hand).some(x=>x[0]===sel&&x[1]===i)){b[sel]=0;b[i]=turn;sel=-1;sfx.move();after(turn,i)}};
   $(el,'#nw').onclick=()=>{sfx.pop();newGame()};$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('millmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  level=lvl(el,'milllv',()=>mode,()=>newGame());newGame();return()=>clearTimeout(tmr)}};
 
 /* ===== Hex ===== */
 G.hex={name:'Hex',d:'Une tus dos lados del tablero antes que el rival',p:'1–2',ac:'red',cat:'estrategia',
-  help:'Rojo intenta unir el borde de arriba con el de abajo; azul, el de la izquierda con el de la derecha. Por turnos se coloca una ficha en cualquier hexágono libre. No puede haber empate: alguien siempre acaba uniendo sus lados.',
+  help:'Cada jugador tiene dos bordes opuestos de su color y tiene que unirlos con una cadena de fichas. Por turnos se coloca una ficha en cualquier hexágono libre. No puede haber empate: alguien siempre acaba uniendo sus lados.',
   rec:()=>{const n=store.get('hexwins',0);return n?n+' ganadas':''},
   mount(el){
-  const N=9;let mode=store.get('hexmode','cpu'),b,turn,done,tmr,last=-1;
+  const N=9;let mode=store.get('hexmode','cpu'),b,turn,done,tmr,level,last=-1,won=[0,0];
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="shell"><svg class="hx" id="hb"></svg></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú (rojo)':'La máquina'):p===1?A.P(1,'Rojo'):A.P(2,'Azul');
   const nb=i=>{const r=i/N|0,c=i%N;return[[r-1,c],[r-1,c+1],[r,c-1],[r,c+1],[r+1,c-1],[r+1,c]].filter(([a,d])=>a>=0&&a<N&&d>=0&&d<N).map(([a,d])=>a*N+d)};
@@ -52,28 +55,29 @@ G.hex={name:'Hex',d:'Une tus dos lados del tablero antes que el rival',p:'1–2'
     dq.sort((x,y)=>D[x]-D[y]);while(dq.length){let mi=0;for(let k=1;k<dq.length;k++)if(D[dq[k]]<D[dq[mi]])mi=k;const i=dq.splice(mi,1)[0];
       for(const j of nb(i)){if(bd[j]===3-p)continue;const nd=D[i]+(bd[j]===p?0:1);if(nd<D[j]){D[j]=nd;dq.push(j)}}}
     let m=1e9;for(let k=0;k<N;k++){const i=p===1?(N-1)*N+k:k*N+N-1;m=Math.min(m,D[i])}return m};
-  const won=(bd,p)=>dist(bd,p)===0;
+  const joined=(bd,p)=>dist(bd,p)===0;
   const newGame=()=>{clearTimeout(tmr);b=new Array(N*N).fill(0);turn=1;done=false;last=-1;draw(`${A.tt(nm(1),1)}`)};
-  const draw=m=>{const S=$(el,'#hb'),w=1,hgt=Math.sqrt(3)/2;S.setAttribute('viewBox',`-1.2 -1.2 ${(N-1)*1.5+2.4} ${(N-1)*hgt+2.4}`);let h='';
-    const cx=(r,c)=>c+r*.5,cy=r=>r*hgt;
-    h+=`<path class="e1" d="M${cx(0,0)-.5} ${cy(0)-.75}L${cx(0,N-1)+.5} ${cy(0)-.75}M${cx(N-1,0)-.5} ${cy(N-1)+.75}L${cx(N-1,N-1)+.5} ${cy(N-1)+.75}"/><path class="e2" d="M${cx(0,0)-.8} ${cy(0)-.4}L${cx(N-1,0)-.8} ${cy(N-1)+.4}M${cx(0,N-1)+.8} ${cy(0)-.4}L${cx(N-1,N-1)+.8} ${cy(N-1)+.4}"/>`;
-    for(let i=0;i<N*N;i++){const r=i/N|0,c=i%N,x=cx(r,c),y=cy(r),pts=[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return`${(x+Math.cos(a)*.56).toFixed(3)},${(y+Math.sin(a)*.56).toFixed(3)}`}).join(' ');
+  /* rombo de pie: las casillas quedan un 55 % más grandes que tumbado */
+  const X=(r,c)=>(c-r)*.5,Y=(r,c)=>(c+r)*.866,M=N-1;
+  const edge=(r0,c0,r1,c1,ox,oy)=>`M${X(r0,c0)+ox} ${Y(r0,c0)+oy}L${X(r1,c1)+ox} ${Y(r1,c1)+oy}`;
+  const draw=m=>{const S=$(el,'#hb');S.setAttribute('viewBox',`${-M/2-1.05} -0.95 ${M+2.1} ${M*1.732+1.9}`);
+    let h=`<path class="e1" d="${edge(0,0,0,M,.7,-.4)}${edge(M,0,M,M,-.7,.4)}"/><path class="e2" d="${edge(0,0,M,0,-.7,-.4)}${edge(0,M,M,M,.7,.4)}"/>`;
+    for(let i=0;i<N*N;i++){const r=i/N|0,c=i%N,x=X(r,c),y=Y(r,c),pts=[0,1,2,3,4,5].map(k=>{const a=Math.PI/180*(60*k-30);return`${(x+Math.cos(a)*.56).toFixed(3)},${(y+Math.sin(a)*.56).toFixed(3)}`}).join(' ');
       h+=`<polygon data-i="${i}" class="c${b[i]}${i===last?' lt':''}" points="${pts}"/>`}S.innerHTML=h;
-    chips2(el,mode,turn,nm(1),nm(2),'↕','↔',done);if(m)$(el,'#st').textContent=m};
-  const place=(i,p)=>{b[i]=p;last=i;sfx.pop();if(won(b,p)){done=true;draw(`¡${A.vb(nm(p),'une sus lados','unes tus lados')}!`);if(mode==='cpu'&&p===1)store.set('hexwins',store.get('hexwins',0)+1);result(mode,p,`¡${A.gn(nm(p))}!`,'Gana la máquina');return}
+    chips2(el,mode,turn,nm(1),nm(2),won[0],won[1],done);if(m)$(el,'#st').textContent=m};
+  const place=(i,p)=>{b[i]=p;last=i;sfx.pop();if(joined(b,p)){done=true;won[p-1]++;draw(`¡${A.vb(nm(p),'une sus lados','unes tus lados')}!`);if(mode==='cpu'&&p===1)store.set('hexwins',store.get('hexwins',0)+1);result(mode,p,`¡${A.gn(nm(p))}!`,'Gana la máquina');return}
     turn=3-p;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,350)};
-  const cpu=()=>{const me=dist(b,2),op=dist(b,1);let best=-1,bv=-1e9;for(let i=0;i<N*N;i++){if(b[i])continue;const r=i/N|0,c=i%N;b[i]=2;const a=dist(b,2);b[i]=1;const o=dist(b,1);b[i]=0;
-      const v=(op===1e9?0:0)+(me-a)*1.1+(o-op)*1.0+(-(Math.abs(r-4)+Math.abs(c-4))*.05)+Math.random()*.2;if(a===0)return place(i,2);if(v>bv){bv=v;best=i}}place(best,2)};
+  const cpu=()=>place(ARCAI.hex(b,level()),2);
   $(el,'#hb').onclick=e=>{const p=e.target.closest('[data-i]');if(!p||done||(mode==='cpu'&&turn===2))return;const i=+p.dataset.i;if(b[i])return;place(i,turn)};
   $(el,'#nw').onclick=()=>{sfx.pop();newGame()};$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('hexmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  level=lvl(el,'hexlv',()=>mode,()=>newGame());newGame();return()=>clearTimeout(tmr)}};
 
 /* ===== Infección ===== */
 G.ataxx={name:'Infección',d:'Clónate o salta y contagia las fichas vecinas',p:'1–2',ac:'jade',cat:'estrategia',
   help:'Toca una ficha tuya y luego una casilla libre. A una casilla de distancia se clona (la original se queda); a dos casillas salta (la original se mueve). Al llegar, todas las fichas rivales que la rodean pasan a ser tuyas. Si no puedes mover, pasas. Gana quien tenga más fichas cuando no queden movimientos.',
   rec:()=>{const n=store.get('axwins',0);return n?n+' ganadas':''},
   mount(el){
-  const N=7;let mode=store.get('axmode','cpu'),b,turn,sel,done,tmr;
+  const N=7;let mode=store.get('axmode','cpu'),b,turn,sel,done,tmr,level;
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="shell"><div class="ax" id="ab"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):p===1?A.P(1,'Verde'):A.P(2,'Morado');
   const moves=(bd,p)=>{const o=[];for(let i=0;i<N*N;i++){if(bd[i]!==p)continue;const r=i/N|0,c=i%N;for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr<0||rr>=N||cc<0||cc>=N)continue;const j=rr*N+cc;if(!bd[j])o.push([i,j,Math.max(Math.abs(dr),Math.abs(dc))===1])}}return o};
@@ -85,19 +89,18 @@ G.ataxx={name:'Infección',d:'Clónate o salta y contagia las fichas vecinas',p:
   const finish=()=>{done=true;const a=cnt(b,1),c=cnt(b,2);const w=a>c?1:c>a?2:0;draw(w?`${A.gn(nm(w))}: ${Math.max(a,c)} a ${Math.min(a,c)}`:'Empate');if(w){if(mode==='cpu'&&w===1)store.set('axwins',store.get('axwins',0)+1);result(mode,w,`¡${A.gn(nm(w))}!`,'Gana la máquina')}else sfx.good()};
   const next=()=>{const o=3-turn;if(!b.includes(0)||!cnt(b,1)||!cnt(b,2)){finish();return}if(moves(b,o).length){turn=o}else if(!moves(b,turn).length){finish();return}else toast(`${A.vb(nm(o),'no puede mover y pasa','no puedes mover y pasas')}`);
     sel=-1;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,550)};
-  const cpu=()=>{const ms=moves(b,2);let best=ms[0],bv=-1e9;for(const m of ms){const n=apply(b,m,2);let v=cnt(n,2)-cnt(n,1);const rep=moves(n,1);let worst=0;for(const r of rep){const n2=apply(n,r,1);worst=Math.max(worst,(cnt(n2,1)-cnt(n2,2))-(cnt(n,1)-cnt(n,2)))}v-=worst*.9;if(m[2])v+=.6;v+=Math.random()*.3;if(v>bv){bv=v;best=m}}
-    b=apply(b,best,2);sfx.pop();next()};
+  const cpu=()=>{b=apply(b,ARCAI.ataxx(b,level()),2);sfx.pop();next()};
   $(el,'#ab').onclick=e=>{const x=e.target.closest('button');if(!x||done||(mode==='cpu'&&turn===2))return;const i=+x.dataset.i;if(b[i]===turn){sel=sel===i?-1:i;sfx.tap();draw();return}
     if(sel>=0){const m=moves(b,turn).find(y=>y[0]===sel&&y[1]===i);if(m){b=apply(b,m,turn);sfx.pop();next();return}}sel=-1;draw()};
   $(el,'#nw').onclick=()=>{sfx.pop();newGame()};$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('axmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  level=lvl(el,'ataxxlv',()=>mode,()=>newGame());newGame();return()=>clearTimeout(tmr)}};
 
 /* ===== Tres en raya total ===== */
 G.uttt={name:'Tres en raya total',d:'Nueve tableros en uno: tu jugada decide dónde juega el rival',p:'1–2',ac:'lilac',cat:'estrategia',
   help:'Hay nueve tres en raya pequeños. La casilla en la que juegas indica en qué tablero pequeño tendrá que jugar el rival. Si ese tablero ya está decidido, puede jugar en cualquiera. Gana quien consiga tres tableros pequeños en línea.',
   rec:()=>{const n=store.get('utwins',0);return n?n+' ganadas':''},
   mount(el){
-  const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];let mode=store.get('utmode','cpu'),S,tmr;
+  const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];let mode=store.get('utmode','cpu'),S,tmr,level;
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="shell"><div class="ut" id="ub"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú (X)':'La máquina'):p===1?A.P(1,'X'):A.P(2,'O');
   const line=a=>{for(const[x,y,z]of L)if(a[x]&&a[x]!==3&&a[x]===a[y]&&a[x]===a[z])return a[x];return a.every(Boolean)?3:0};
@@ -109,21 +112,18 @@ G.uttt={name:'Tres en raya total',d:'Nueve tableros en uno: tu jugada decide dó
     chips2(el,mode,S.t,nm(1),nm(2),S.w.filter(x=>x===1).length,S.w.filter(x=>x===2).length,!!S.W);if(m)$(el,'#st').textContent=m};
   const after=()=>{if(S.W){const w=S.W;draw(w===3?'Empate':`¡${A.gn(nm(w))}!`);if(w===3){sfx.good();return}if(mode==='cpu'&&w===1)store.set('utwins',store.get('utwins',0)+1);result(mode,w,`¡${A.gn(nm(w))}!`,'Gana la máquina');return}
     S.t=3-S.t;draw(`${A.tt(nm(S.t))}${S.f>=0?' · tablero marcado':' · donde quieras'}`);if(mode==='cpu'&&S.t===2)tmr=setTimeout(cpu,300)};
-  /* máquina: simulaciones aleatorias (Montecarlo) con medio segundo de tiempo */
-  const cpu=()=>{const ms=legal(S),score=new Map(ms.map(m=>[m,0])),n=new Map(ms.map(m=>[m,0])),t0=performance.now();
-    for(const m of ms){const s=clone(S);play(s,m,2);if(s.W===2){S.last=m;play(S,m,2);sfx.pop();return after()}}
-    let it=0;while(performance.now()-t0<450){const m=ms[it++%ms.length],s=clone(S);play(s,m,2);let p=1;while(!s.W){const l=legal(s);if(!l.length)break;play(s,l[Math.random()*l.length|0],p);p=3-p}
-      score.set(m,score.get(m)+(s.W===2?1:s.W===1?-1:0));n.set(m,n.get(m)+1)}
-    let best=ms[0],bv=-1e9;for(const m of ms){const v=score.get(m)/(n.get(m)||1);if(v>bv){bv=v;best=m}}S.last=best;play(S,best,2);sfx.pop();after()};
+  const cpu=()=>{const m=ARCAI.uttt(S,level());S.last=m;play(S,m,2);sfx.pop();after()};
   $(el,'#ub').onclick=e=>{const x=e.target.closest('button');if(!x||S.W||(mode==='cpu'&&S.t===2))return;const i=+x.dataset.i;if(!legal(S).includes(i)){sfx.bad();return}S.last=i;play(S,i,S.t);sfx.tap();after()};
   $(el,'#nw').onclick=()=>{sfx.pop();newGame()};$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('utmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  level=lvl(el,'utttlv',()=>mode,()=>newGame());newGame();return()=>clearTimeout(tmr)}};
 
 /* ===== Serpientes y escaleras ===== */
 G.snl={name:'Serpientes y escaleras',d:'Sube por las escaleras y cuidado con las serpientes',p:'1–4',ac:'jade',cat:'dos',
   help:'Tira el dado y avanza. Si caes al pie de una escalera, subes; si caes en la cabeza de una serpiente, bajas hasta su cola. Para ganar hay que llegar justo a la casilla 100: si te pasas, retrocedes lo que sobra. Podéis jugar de 2 a 4 personas en el mismo móvil o contra la máquina.',
   rec:()=>{const n=store.get('snlwins',0);return n?n+' ganadas':''},
   mount(el){
+  /* temporizadores propios: se anulan al reiniciar o salir */
+  let tms=[];const later=(f,ms)=>{const t=setTimeout(f,ms);tms.push(t);return t},every=(f,ms)=>{const t=setInterval(f,ms);tms.push(t);return t},stopAll=()=>{tms.forEach(t=>{clearTimeout(t);clearInterval(t)});tms=[]};
   const LAD={2:38,7:14,8:31,15:26,21:42,28:84,36:44,51:67,71:91,78:98,87:94},SNK={16:6,46:25,49:11,62:19,64:60,74:53,89:68,92:88,95:75,99:80};
   const CL=['#ff5b3a','#5b9dff','#ffc53d','#a58bff'];let np=+store.get('snln','2'),vsCpu=store.get('snlcpu',true),pos,turn,busy,done,die=0;
   el.innerHTML=head('',`<span id="chs"></span>`)+seg('n',[['2','2'],['3','3'],['4','4']],String(np))+seg('c',[['1','Contra la máquina'],['0','Todos personas']],vsCpu?'1':'0')+`<div class="shell"><div class="sn" id="sb"><svg id="sv" viewBox="0 0 10 10"></svg></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri big" id="rl">Tirar el dado</button></div>`;
@@ -133,39 +133,39 @@ G.snl={name:'Serpientes y escaleras',d:'Sube por las escaleras y cuidado con las
     let s='';for(const a in LAD){const[x1,y1]=xy(+a),[x2,y2]=xy(LAD[a]),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*.18,ny=dx/L*.18;s+=`<g class="ld"><path d="M${x1+nx} ${y1+ny}L${x2+nx} ${y2+ny}M${x1-nx} ${y1-ny}L${x2-nx} ${y2-ny}"/>${Array.from({length:Math.floor(L*2.5)},(_,k)=>{const t=(k+.5)/Math.floor(L*2.5);return `<path d="M${x1+dx*t+nx} ${y1+dy*t+ny}L${x1+dx*t-nx} ${y1+dy*t-ny}"/>`}).join('')}</g>`}
     for(const a in SNK){const[x1,y1]=xy(+a),[x2,y2]=xy(SNK[a]),mx=(x1+x2)/2+(y2-y1)*.25,my=(y1+y2)/2-(x2-x1)*.25;s+=`<g class="sk2"><path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/><circle cx="${x1}" cy="${y1}" r=".26"/></g>`}
     $(el,'#sv').innerHTML=s;$(el,'#sb').querySelectorAll('i').forEach(x=>x.remove());$(el,'#sb').insertAdjacentHTML('afterbegin',h)};
-  const newGame=()=>{pos=new Array(np).fill(0);turn=0;busy=false;done=false;die=0;board();draw(`${A.tt(nm(0),1)}`)};
+  const newGame=()=>{stopAll();pos=new Array(np).fill(0);turn=0;busy=false;done=false;die=0;board();draw(`${A.tt(nm(0),1)}`)};
   const draw=m=>{$(el,'#sb').querySelectorAll('.tok').forEach(x=>x.remove());pos.forEach((p,k)=>{if(!p)return;const[x,y]=xy(p);const t=document.createElement('b');t.className='tok';t.style.background=CL[k];t.style.left=`calc(${x*10}% - 9px + ${(k%2)*8-4}px)`;t.style.top=`calc(${y*10}% - 9px + ${(k>>1)*8-4}px)`;$(el,'#sb').appendChild(t)});
-    $(el,'#chs').innerHTML=pos.map((p,k)=>`<div class="chip${k===turn&&!done?' hgon':''}" style="--c:${CL[k]}"><b>${p||'·'}</b><span><i class="dotc" style="background:${CL[k]}"></i>${nm(k)}</span></div>`).join('');
+    $(el,'#chs').innerHTML=pos.map((p,k)=>`<div class="chip${k===turn&&!done?' hgon':''}" style="--c:${CL[k]}"><b>${p}</b><span><i class="dotc" style="background:${CL[k]}"></i>${nm(k)}</span></div>`).join('');
     $(el,'#rl').disabled=busy||(vsCpu&&turn>0&&!done);$(el,'#rl').innerHTML=done?'Nueva partida':`<span class="dieic">${die?['','⚀','⚁','⚂','⚃','⚄','⚅'][die]:'🎲\uFE0E'}</span> Tirar el dado`;if(m)$(el,'#st').textContent=m};
-  const step=(k,from,to,cb)=>{let p=from;const dir=to>from?1:-1;const iv=setInterval(()=>{p+=dir;pos[k]=p;sfx.tick();draw();if(p===to){clearInterval(iv);cb()}},150)};
+  const step=(k,from,to,cb)=>{let p=from;const dir=to>from?1:-1;const iv=every(()=>{p+=dir;pos[k]=p;sfx.tick();draw();if(p===to){clearInterval(iv);cb()}},150)};
   const roll=()=>{if(done){newGame();return}if(busy)return;busy=true;die=1+Math.random()*6|0;sfx.move();const k=turn,from=pos[k];let to=from+die,back=0;if(to>100){back=to-100;to=100}
     draw(`${nm(k)} saca un ${die}`);step(k,from,to,()=>{const fin=()=>{let p=pos[k];const go=()=>{if(p===100){done=true;busy=false;draw(`¡${A.vb(nm(k),'llega','llegas')} a la meta!`);if(k===0&&vsCpu){store.set('snlwins',store.get('snlwins',0)+1);win('¡Has ganado!')}else if(vsCpu){sfx.lose();toast(`${A.gn(nm(k))}`)}else{if(np===2)A.duel(k+1);win(`¡${A.gn(nm(k))}!`)}return}
-          if(LAD[p]){sfx.good();setTimeout(()=>{pos[k]=LAD[p];draw(`¡Escalera! ${A.vb(nm(k),'sube','subes')} a ${LAD[p]}`);end()},300)}else if(SNK[p]){sfx.bad();setTimeout(()=>{pos[k]=SNK[p];draw(`¡Serpiente! ${A.vb(nm(k),'baja','bajas')} a ${SNK[p]}`);end()},300)}else end()};go()};
-        if(back)setTimeout(()=>step(k,100,100-back,fin),200);else fin()})};
-  const end=()=>{busy=false;turn=(turn+1)%np;if(die===6&&false)turn=turn;draw(`${A.tt(nm(turn))}`);if(vsCpu&&turn>0)setTimeout(roll,700)};
+          if(LAD[p]){sfx.good();later(()=>{pos[k]=LAD[p];draw(`¡Escalera! ${A.vb(nm(k),'sube','subes')} a ${LAD[p]}`);end()},300)}else if(SNK[p]){sfx.bad();later(()=>{pos[k]=SNK[p];draw(`¡Serpiente! ${A.vb(nm(k),'baja','bajas')} a ${SNK[p]}`);end()},300)}else end()};go()};
+        if(back)later(()=>step(k,100,100-back,fin),200);else fin()})};
+  const end=()=>{busy=false;turn=(turn+1)%np;draw(`${A.tt(nm(turn))}`);if(vsCpu&&turn>0)later(roll,700)};
   $(el,'#rl').onclick=()=>{if(vsCpu&&turn>0&&!done)return;roll()};
   $(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;np=+x.dataset.v;store.set('snln',x.dataset.v);segOn(el,'n',x.dataset.v);newGame()};
   $(el,'[data-seg=c]').onclick=e=>{const x=e.target.closest('button');if(!x)return;vsCpu=x.dataset.v==='1';store.set('snlcpu',vsCpu);segOn(el,'c',x.dataset.v);newGame()};
-  newGame()}};
+  newGame();return stopAll}};
 
 /* ===== Cerdo ===== */
 G.pig={name:'Cerdo',d:'Tira el dado y plántate antes de que salga un uno',p:'1–2',ac:'rose',cat:'dos',
   help:'En tu turno tira el dado tantas veces como quieras: cada tirada suma a tu turno. Si sale un 1, pierdes lo de este turno y pasa al rival. Plántate para guardar lo acumulado. Gana quien llegue antes a 100.',
   rec:()=>{const n=store.get('pigwins',0);return n?n+' ganadas':''},
   mount(el){
-  let mode=store.get('pigmode','cpu'),sc,turn,acc,done,tmr,last=0;
+  let mode=store.get('pigmode','cpu'),sc,turn,acc,done,tmr,last=0,busy=false;
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="pigb"><div class="pigd" id="dd"></div><div class="pigt">Este turno<b id="ac">0</b></div><div class="pigbar" id="pb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="hd">Plantarse</button><button class="btn pri" id="rl">Tirar</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):A.P(p);
-  const newGame=()=>{clearTimeout(tmr);sc={1:0,2:0};turn=1;acc=0;done=false;last=0;draw(`${A.tt(nm(1),1)}`)};
-  const draw=m=>{chips2(el,mode,turn,nm(1),nm(2),sc[1],sc[2],done);$(el,'#ac').textContent=acc;$(el,'#dd').innerHTML=last?`<i class="d${last}">${'<b></b>'.repeat(last)}</i>`:'<i></i>';
+  const newGame=()=>{clearTimeout(tmr);sc={1:0,2:0};turn=1;acc=0;done=false;last=0;busy=false;draw(`${A.tt(nm(1),1)}`)};
+  const draw=m=>{chips2(el,mode,turn,nm(1),nm(2),sc[1],sc[2],done);$(el,'#ac').textContent=acc;$(el,'#dd').innerHTML=last?`<i class="d${last}">${'<b></b>'.repeat(last)}</i>`:'<i class="d5">'+'<b></b>'.repeat(5)+'</i>';$(el,'#dd').classList.toggle('idle',!last);
     $(el,'#pb').innerHTML=[1,2].map(p=>`<div><span>${nm(p)}</span><u><i style="width:${Math.min(100,sc[p])}%"></i><em style="width:${Math.min(100-Math.min(100,sc[p]),turn===p?acc:0)}%"></em></u></div>`).join('');
-    const human=!(mode==='cpu'&&turn===2)&&!done;$(el,'#rl').disabled=!human&&!done;$(el,'#hd').disabled=!human||!acc;$(el,'#rl').textContent=done?'Nueva partida':'Tirar';if(m)$(el,'#st').textContent=m};
-  const roll=()=>{last=1+Math.random()*6|0;const n=$(el,'#dd');sfx.move();if(last===1){acc=0;draw(`¡Un 1! ${A.vb(nm(turn),'pierde','pierdes')} el turno`);sfx.bad();n.classList.remove('shk');void n.offsetWidth;n.classList.add('shk');tmr=setTimeout(pass,1100);return false}
+    const human=!(mode==='cpu'&&turn===2)&&!done&&!busy;$(el,'#rl').disabled=!human&&!done;$(el,'#hd').disabled=!human||!acc;$(el,'#rl').textContent=done?'Nueva partida':'Tirar';if(m)$(el,'#st').textContent=m};
+  const roll=()=>{last=1+Math.random()*6|0;const n=$(el,'#dd');sfx.move();if(last===1){acc=0;busy=true;draw(`¡Un 1! ${A.vb(nm(turn),'pierde','pierdes')} el turno`);sfx.bad();n.classList.remove('shk');void n.offsetWidth;n.classList.add('shk');tmr=setTimeout(pass,1100);return false}
     acc+=last;if(sc[turn]+acc>=100){hold();return false}draw(`${A.vb(nm(turn),'lleva','llevas')} ${acc} este turno`);return true};
-  const hold=()=>{sc[turn]+=acc;acc=0;sfx.good();if(sc[turn]>=100){done=true;draw(`¡${A.vb(nm(turn),'llega','llegas')} a ${sc[turn]}!`);if(mode==='cpu'&&turn===1)store.set('pigwins',store.get('pigwins',0)+1);result(mode,turn,`¡${A.gn(nm(turn))}!`,'Gana la máquina');return}tmr=setTimeout(pass,600);draw(`${nm(turn)} se planta`)};
-  const pass=()=>{turn=3-turn;acc=0;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,700)};
+  const hold=()=>{sc[turn]+=acc;acc=0;sfx.good();if(sc[turn]>=100){done=true;draw(`¡${A.vb(nm(turn),'llega','llegas')} a ${sc[turn]}!`);if(mode==='cpu'&&turn===1)store.set('pigwins',store.get('pigwins',0)+1);result(mode,turn,`¡${A.gn(nm(turn))}!`,'Gana la máquina');return}busy=true;tmr=setTimeout(pass,600);draw(A.vb(nm(turn),'se planta','te plantas'))};
+  const pass=()=>{busy=false;turn=3-turn;acc=0;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,700)};
   const cpu=()=>{if(done)return;const goal=sc[2]>=sc[1]+20?15:sc[1]>=75?30:20;if(acc>=goal||sc[2]+acc>=100){hold();return}if(roll())tmr=setTimeout(cpu,650)};
-  $(el,'#rl').onclick=()=>{if(done){newGame();return}if(mode==='cpu'&&turn===2)return;roll()};$(el,'#hd').onclick=()=>{if(acc&&!(mode==='cpu'&&turn===2))hold()};
+  $(el,'#rl').onclick=()=>{if(done){newGame();return}if(busy||mode==='cpu'&&turn===2)return;roll()};$(el,'#hd').onclick=()=>{if(acc&&!(mode==='cpu'&&turn===2))hold()};
   $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('pigmode',mode);segOn(el,'mode',mode);newGame()};
   newGame();return()=>clearTimeout(tmr)}};
 
@@ -221,18 +221,15 @@ G.nim={name:'Palillos',d:'Quita palillos por turnos: el que coge el último pier
   help:'Hay cuatro filas de palillos. En tu turno quitas tantos como quieras, pero solo de una fila: toca el palillo desde el que quieres quitar y se quitan ese y los que tiene a la derecha. Quien se lleva el último palillo, pierde. Hay una estrategia ganadora… a ver si la descubres.',
   rec:()=>{const n=store.get('nimwins',0);return n?n+' ganadas':''},
   mount(el){
-  let mode=store.get('nimmode','cpu'),R,turn,done,tmr;
+  let mode=store.get('nimmode','cpu'),R,turn,done,tmr,level,won=[0,0];
   el.innerHTML=head('',`<span id="ch2"></span>`)+seg('mode',MODE,mode)+`<div class="shell"><div class="nim" id="nb"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
   const nm=p=>mode==='cpu'?(p===1?'Tú':'La máquina'):A.P(p);
-  const newGame=()=>{clearTimeout(tmr);R=[1,3,5,7];turn=1;done=false;draw(`${A.tt(nm(1),1)}`)};
-  const draw=m=>{$(el,'#nb').innerHTML=R.map((n,r)=>`<div class="nr">${Array.from({length:n},(_,k)=>`<button data-r="${r}" data-k="${k}"><i></i></button>`).join('')}</div>`).join('');chips2(el,mode,turn,nm(1),nm(2),'','',done);if(m)$(el,'#st').textContent=m};
-  const take=(r,n)=>{R[r]-=n;sfx.pop();if(R.every(x=>!x)){done=true;const w=3-turn;draw(`${A.vb(nm(turn),'se lleva','te llevas')} el último: ${nm(w)==='Tú'?'ganas tú':'gana '+nm(w)}`);if(mode==='cpu'&&w===1)store.set('nimwins',store.get('nimwins',0)+1);result(mode,w,`¡${A.gn(nm(w))}!`,'Gana la máquina');return}turn=3-turn;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,700)};
-  const cpu=()=>{const big=R.filter(x=>x>1).length;let mv=null;
-    if(big<=1){/* final de partida: dejar un número impar de filas con un palillo */const ones=R.filter(x=>x===1).length;const bi=R.findIndex(x=>x>1);if(bi>=0)mv=[bi,R[bi]-(ones%2?0:1)];}
-    else{const x=R.reduce((a,b)=>a^b,0);if(x){for(let r=0;r<4;r++){const t=R[r]^x;if(t<R[r]){mv=[r,R[r]-t];break}}}}
-    if(!mv||mv[1]<=0||Math.random()<.12){const rs=R.map((n,r)=>n?r:-1).filter(r=>r>=0);const r=rs[Math.random()*rs.length|0];mv=[r,1+Math.random()*R[r]|0]}
-    const rows=$(el,'#nb').children[mv[0]];[...rows.children].slice(R[mv[0]]-mv[1]).forEach(b=>b.classList.add('go'));setTimeout(()=>take(mv[0],mv[1]),350)};
+  const newGame=()=>{clearTimeout(tmr);do{R=[1,3,5,7].map((n,i)=>Math.max(1,Math.min(7,n+(Math.random()*3|0)-1)))}while(!R.reduce((a,b)=>a^b,0));turn=1;done=false;draw(`${A.tt(nm(1),1)}`)};
+  const draw=m=>{$(el,'#nb').innerHTML=R.map((n,r)=>`<div class="nr">${Array.from({length:n},(_,k)=>`<button data-r="${r}" data-k="${k}"><i></i></button>`).join('')}</div>`).join('');chips2(el,mode,turn,nm(1),nm(2),won[0],won[1],done);if(m)$(el,'#st').textContent=m};
+  const take=(r,n)=>{R[r]-=n;sfx.pop();if(R.every(x=>!x)){done=true;const w=3-turn;won[w-1]++;draw(`${A.vb(nm(turn),'se lleva','te llevas')} el último: ${nm(w)==='Tú'?'ganas tú':'gana '+A.low(nm(w))}`);if(mode==='cpu'&&w===1)store.set('nimwins',store.get('nimwins',0)+1);result(mode,w,`¡${A.gn(nm(w))}!`,'Gana la máquina');return}turn=3-turn;draw(`${A.tt(nm(turn))}`);if(mode==='cpu'&&turn===2)tmr=setTimeout(cpu,700)};
+  const cpu=()=>{const mv=ARCAI.nim(R,level());
+    const rows=$(el,'#nb').children[mv[0]];[...rows.children].slice(R[mv[0]]-mv[1]).forEach(b=>b.classList.add('go'));tmr=setTimeout(()=>take(mv[0],mv[1]),350)};
   $(el,'#nb').onclick=e=>{const b=e.target.closest('button');if(!b||done||(mode==='cpu'&&turn===2))return;const r=+b.dataset.r,k=+b.dataset.k;take(r,R[r]-k)};
   $(el,'#nw').onclick=()=>{sfx.pop();newGame()};$(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('nimmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  level=lvl(el,'nimlv',()=>mode,()=>newGame());newGame();return()=>clearTimeout(tmr)}};
 })();

@@ -81,7 +81,7 @@ G.hang={name:'Ahorcado',d:'Adivina la palabra antes de completar el dibujo',p:'1
   let mode=store.get('hgmode','1p'),cat=store.get('hgcat','all'),st=null,ph='play',draft='',draftHint=0,peek=false;
   let sc=store.get('hg2',{p:[0,0],setter:0});
   const PARTS=['<circle cx="112" cy="48" r="12"/>','<path d="M112 60v36"/>','<path d="M112 70l-16 14"/>','<path d="M112 70l16 14"/>','<path d="M112 96l-13 22"/>','<path d="M112 96l13 22"/>'];
-  el.innerHTML=`<div class="head"><div class="stat" id="hs"></div></div>${seg('mode',[['1p','Solo|MANDO A DISTANCIA'],['2p','Dos jugadores']],mode)}<div id="hx"></div>`;
+  el.innerHTML=`<div class="head"><div class="stat" id="hs"></div></div>${seg('mode',[['1p','Un jugador'],['2p','Dos jugadores']],mode)}<div id="hx"></div>`;
   const hx=$(el,'#hx');
   const stats=()=>{$(el,'#hs').innerHTML=mode==='1p'?chip('h1','Racha',store.get('hgstreak',0))+chip('h2','Mejor racha',store.get('hgbest',0))+chip('h3','Acertadas',store.get('hgwins',0))
     :`<div class="chip${sc.setter===1&&ph!=='setup'?' hgon':''}"><b>${sc.p[0]}</b><span>${A.P(1)}</span></div><div class="chip${sc.setter===0&&ph!=='setup'?' hgon':''}"><b>${sc.p[1]}</b><span>${A.P(2)}</span></div>`};
