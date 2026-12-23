@@ -12,7 +12,7 @@ const mesa=(fe,o)=>{fe.classList.add('mesa');const paint=ms=>A.flip(fe,'.cd[data
   const off=A.drag(fe,{sel:'.cd[data-loc]',grab:el=>{const L=el.dataset.loc;if(!o.can(L))return null;const a=L.split(',');if(a[0]!=='t')return[el];return[...fe.querySelectorAll('.cd[data-loc]')].filter(x=>{const b=x.dataset.loc.split(',');return b[0]==='t'&&b[1]===a[1]&&+b[2]>=+a[2]}).sort((x,y)=>x.dataset.loc.split(',')[2]-y.dataset.loc.split(',')[2])},
     drop:(el,t)=>{const z=t.closest('[data-loc],[data-z]');if(!z)return false;if(!o.drop(el.dataset.loc,z.dataset.z||z.dataset.loc))return false;paint();return true}});
   let w=0;const ro=new ResizeObserver(()=>{const n=fe.clientWidth*1e4+fe.clientHeight;if(n!==w){w=n;o.draw()}});ro.observe(fe);
-  return{paint,hint:list=>{const E=list.map(l=>fe.querySelector(`[data-loc="${l}"],[data-z="${l}"]`)).filter(Boolean);E.forEach(e=>{e.classList.remove('hintc');void e.offsetWidth;e.classList.add('hintc')})},stop:()=>{off();ro.disconnect()}}};
+  return{paint,hint:list=>{window.__o=list;const E=list.map(l=>fe.querySelector(`[data-loc="${l}"],[data-z="${l}"]`)).filter(Boolean);E.forEach(e=>{e.classList.remove('hintc');void e.offsetWidth;e.classList.add('hintc')})},stop:()=>{off();ro.disconnect()}}};
 /* alto libre para las columnas */
 const room=(fe,tb)=>{tb.style.height='0px';return Math.max(160,fe.clientHeight-tb.offsetTop-12)};
 /* separación entre cartas para que la columna quepa: [boca abajo, boca arriba] */

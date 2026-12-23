@@ -396,8 +396,6 @@ html.ingame body{background:var(--bg)}
 .home h1{font-size:clamp(2.4rem,11vw,4.6rem)}
 .home h1 span{display:inline;white-space:nowrap;background:linear-gradient(100deg,#ffc53d 0%,#ff8a3d 30%,#fff3c4 45%,#ffc53d 60%,#ff5b3a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
 @keyframes shine{to{background-position:-220% 0}}
-.mini{width:38px;height:38px;border-radius:11px;overflow:hidden;display:block;flex:none;background:radial-gradient(120% 90% at 30% 10%,color-mix(in srgb,var(--ac) 40%,#191c27),#14161f)}
-.mini svg{width:170%;height:170%;margin:-35%}
 /* vuelo */
 .flight{margin-top:26px}
 .pct{font:800 2rem/1 var(--fd);color:var(--sun)}.pct small{font-size:1rem;opacity:.7}
@@ -1226,7 +1224,7 @@ html[data-ac=rose].ingame{--well:#43162c;--bg:#350f21;--s1:#43162c;--s2:#602643;
 .mesa .sptop{margin-top:0;min-height:calc(var(--cw)*1.75)}
 .dealing .cd{animation:dealt .3s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--d)*16ms)}@keyframes dealt{from{opacity:0;translate:-40px -140px;rotate:-12deg}}
 .trn{animation:turned .26s both}@keyframes turned{from{scale:0 1}}
-.hintc{animation:hintc .55s 3!important;z-index:60!important}@keyframes hintc{50%{box-shadow:0 0 0 4px var(--sun),0 6px 16px #0008}}
+.hintc{animation:hintc .55s 3!important}@keyframes hintc{50%{box-shadow:0 0 0 4px var(--sun),0 6px 16px #0008}}
 .casc{position:fixed;inset:0;width:100vw;height:100vh;z-index:45;pointer-events:none;transition:opacity .4s}
 @media (prefers-reduced-motion:reduce){.dealing .cd,.trn{animation:none}}
 /* parejas */
@@ -1557,3 +1555,7 @@ html[data-ac=rose].ingame{--well:#43162c;--bg:#350f21;--s1:#43162c;--s2:#602643;
 .pid dl.tres{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;border-top:1.500px dashed #0003;padding-top:11px}.pid dl.tres dt{letter-spacing:.06em;white-space:nowrap}.pid dl.tres dd{font-size:1.2rem;white-space:nowrap}
 .sh2 .logo2{flex:none}.sh2 .cnt{padding:4px 13px 5px 11px;gap:6px;margin-left:auto}.sh2 .cnt span{font-size:.7rem;white-space:nowrap}
 .sh2 .cnt{flex:none}@media (max-width:374px){.logo2 b{font-size:1.72rem}.sh2 .cnt b{font-size:1.3rem}.sh2 .cnt{padding:4px 11px 5px 9px}}
+.btn.busca{animation:pulsaB .7s infinite}@keyframes pulsaB{50%{opacity:.5}}
+.gscreen .flm .shell.mini{width:100%;margin:0;box-sizing:border-box}
+#gm:has(.hgcover)>div:has(>.hgcover){display:flex;flex-direction:column;flex:1 1 auto;justify-content:center}
+.kb .wide svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}

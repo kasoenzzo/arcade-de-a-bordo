@@ -104,7 +104,7 @@ const MJ=(()=>{const F='font-family="Songti SC,PingFang SC,Hiragino Mincho ProN,
 /* cada cifra es la altura de la pila en esa casilla */
 const MJL={Pirámide:'11111111 12222221 12333321 12333321 12222221 11111111',Avión:'00022000 00022000 01133110 12233221 11133111 00022000 00122100 00111100',Anillo:'12222221 21111112 21000012 21022012 21022012 21000012 21111112 12222221',Castillo:'31111113 12222221 12111121 12133121 12133121 12111121 12222221 31111113',Cruz:'00222200 00233200 22233222 23344332 23344332 22233222 00233200 00222200'};
 G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres',p:'1',ac:'jade',cat:'puzles',
-  help:'Toca dos fichas iguales para retirarlas. Solo puedes usar fichas libres: sin otra encima y con el lado izquierdo o el derecho despejado; las demás se ven más oscuras. Hay cinco figuras y todas se generan con solución. Si te quedas sin parejas, puedes mezclar o deshacer.',
+  help:'Toca dos fichas iguales para retirarlas. Solo puedes usar fichas libres: sin otra encima y con el lado izquierdo o el derecho despejado; las demás se ven más oscuras. Hay cinco figuras y todas se generan con solución. Si te quedas sin parejas, puedes deshacer o mezclar: al mezclar, las que quedan vuelven a tener solución.',
   rec:()=>{const n=store.get('mjwins',0);return n?n+' ganadas':''},
   mount(el){
   let t,sel=null,hist=[],lay=store.get('mjlay','Pirámide'),tm=0,won=false;if(!MJL[lay])lay='Pirámide';
@@ -113,9 +113,12 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres',p:'1',ac:'jade',ca
   const occ=(a,l,r,c)=>a.some(x=>x.on&&x.l===l&&x.r===r&&x.c===c),free=(a,x)=>x.on&&!occ(a,x.l+1,x.r,x.c)&&(!occ(a,x.l,x.r,x.c-1)||!occ(a,x.l,x.r,x.c+1));
   const cells=()=>{const o=[];MJL[lay].split(' ').forEach((row,r)=>[...row].forEach((h,c)=>{for(let l=0;l<+h;l++)o.push([l,r,c])}));return o};
   /* se reparte al revés: retirando parejas libres de un tablero lleno, así siempre hay al menos una solución */
-  const deal=()=>{const P=cells(),n=P.length/2;for(let q=0;q<400;q++){const arr=P.map(([l,r,c])=>({l,r,c,on:true,s:-1})),F=shuf([...MJ.keys()]);const pairs=shuf(Array.from({length:n},(_,i)=>F[i%F.length]));let ok=true;
-      for(const s of pairs){const fr=arr.filter(x=>free(arr,x));if(fr.length<2){ok=false;break}/* mejor retirar de lo más alto para no quedarse sin salida */fr.sort((x,y)=>y.l-x.l+Math.random()*2-1);const a=fr[0],b=fr[1+Math.random()*(fr.length-1)|0];a.s=b.s=s;a.on=b.on=false}
+  const reparte=(P,S)=>{for(let q=0;q<300;q++){const arr=P.map(([l,r,c])=>({l,r,c,on:true,s:-1}));let ok=true;
+      for(const s of shuf(S.slice())){const fr=arr.filter(x=>free(arr,x));if(fr.length<2){ok=false;break}/* mejor retirar de lo más alto para no quedarse sin salida */fr.sort((x,y)=>y.l-x.l+Math.random()*2-1);const a=fr[0],b=fr[1+Math.random()*(fr.length-1)|0];a.s=b.s=s;a.on=b.on=false}
       if(ok){arr.forEach(x=>x.on=true);return arr}}return null};
+  const deal=()=>{const P=cells(),F=shuf([...MJ.keys()]);return reparte(P,Array.from({length:P.length/2},(_,i)=>F[i%F.length]))};
+  /* mezclar también deja siempre una solución; si las que quedan están apiladas sin salida, se tumban en la primera capa */
+  const mezcla=()=>{const on=t.filter(x=>x.on),N={},S=[];on.forEach(x=>{N[x.s]=(N[x.s]||0)+1;if(N[x.s]%2===0)S.push(x.s)});return reparte(on.map(x=>[x.l,x.r,x.c]),S)||reparte(cells().filter(p=>!p[0]).sort((a,b)=>Math.abs(a[1]-2.5)-Math.abs(b[1]-2.5)).slice(0,on.length),S)};
   const pairs=()=>{const fr=t.filter(x=>free(t,x)),o=[];for(let i=0;i<fr.length;i++)for(let j=i+1;j<fr.length;j++)if(fr[i].s===fr[j].s)o.push([fr[i],fr[j]]);return o};
   const save=()=>store.set('sv_mj',t&&t.some(x=>x.on)?{t,lay,tm,v:2}:null);
   const fresh=()=>{t=deal();sel=null;hist=[];tm=0;won=false;draw(true)};
@@ -128,10 +131,10 @@ G.mahjong={name:'Mahjong',d:'Retira parejas de fichas libres',p:'1',ac:'jade',ca
       if(!t.some(y=>y.on)){won=true;store.set('mjwins',store.get('mjwins',0)+1);const nr=record('mjbest_'+lay,Math.max(1,tm),true);draw();win(nr?`¡Mejor tiempo: ${A.mmss(tm)}!`:'¡Mahjong completado!');return}}else{sel=i;sfx.tap()}draw()};
   $(el,'#un').onclick=()=>{const h=hist.pop();if(!h)return;h.forEach(i=>t[i].on=true);sel=null;sfx.tap();draw()};
   $(el,'#hn').onclick=()=>{const m=pairs();if(!m.length){toast('No hay parejas libres: mezcla o deshaz');return}/* mejor la pareja que destapa más */const v=p=>p.reduce((a,x)=>a+x.l*2+(occ(t,x.l,x.r,x.c-1)?1:0)+(occ(t,x.l,x.r,x.c+1)?1:0),0);m.sort((a,b)=>v(b)-v(a));m[0].forEach(x=>{const e=$(el,`#mj [data-i="${t.indexOf(x)}"]`);e.classList.add('hintc')});sfx.pop()};
-  $(el,'#sh').onclick=()=>{if(won)return;const on=t.filter(x=>x.on),s0=on.map(x=>x.s);let q=0;do{const s=shuf(s0.slice());on.forEach((x,i)=>x.s=s[i])}while(!pairs().length&&q++<40);sel=null;hist=[];sfx.move();draw(true)};
+  $(el,'#sh').onclick=()=>{if(won)return;const m=mezcla();if(m)t=m;sel=null;hist=[];sfx.move();draw(true)};
   $(el,'#ly').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.l===lay)return;if(hist.length>3&&!won&&b!==ask){ask=b;toast('Perderás la partida: toca otra vez para cambiar');return}ask=null;lay=b.dataset.l;store.set('mjlay',lay);sfx.tap();fresh()};let ask=null;
   $(el,'#nw').onclick=()=>{sfx.move();fresh()};const v=store.get('sv_mj',null);if(v&&v.v===2&&v.t&&v.t.some(x=>x.on)&&MJL[v.lay]){t=v.t;lay=v.lay;tm=v.tm||0;draw()}else fresh();
-  const tk=setInterval(()=>{if(!won&&hist.length){tm++;$(el,'#tm').textContent=A.mmss(tm)}},1000);let w=0;const ro=new ResizeObserver(()=>{const n=$(el,'.mjs').clientWidth;if(n!==w){w=n;draw()}});ro.observe($(el,'.mjs'));return()=>{ro.disconnect();clearInterval(tk);save()}}};
+  const tk=setInterval(()=>{if(!won&&(hist.length||tm)){tm++;$(el,'#tm').textContent=A.mmss(tm)}},1000);let w=0;const ro=new ResizeObserver(()=>{const n=$(el,'.mjs').clientWidth;if(n!==w){w=n;draw()}});ro.observe($(el,'.mjs'));return()=>{ro.disconnect();clearInterval(tk);save()}}};
 
 /* ===== Laberinto ===== */
 G.maze={name:'Laberinto',d:'Encuentra la salida: cada nivel es más grande',p:'1',ac:'jade',cat:'puzles',

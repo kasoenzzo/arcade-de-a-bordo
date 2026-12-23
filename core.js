@@ -131,7 +131,7 @@ const drag=(root,o)=>{let g=null,skip=0;const pt=e=>[e.clientX,e.clientY];
   const mv=e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.on){if(Math.hypot(dx,dy)<7)return;g.on=true;g.E.forEach((x,i)=>{x.dataset.z0=x.style.zIndex;x.style.zIndex=500+i;x.classList.add('lift')});sfx.tap()}g.E.forEach(x=>x.style.transform=`translate(${dx}px,${dy}px)`)};
   const up=e=>{if(g&&e.pointerId===g.id)end(e)},cc=e=>{if(g&&e.pointerId===g.id)end(e,true)};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cc);root.addEventListener('touchmove',e=>{if(g)e.preventDefault()},{passive:false});
-  root.addEventListener('click',e=>{if(Date.now()-skip<350){e.stopPropagation();e.preventDefault()}},true);
+  root.addEventListener('click',e=>{if(Date.now()-skip<90){e.stopPropagation();e.preventDefault()}},true);
   return()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',cc)}};
 /* final de una partida a dos: w = 1, 2 o 0 (empate). Contra la máquina, 1 eres tú */
 const settle=(mode,w,o={})=>{if(!w){tie(o.tie||'Empate');return}if(mode==='2p'){ARC.duel&&ARC.duel(w);win(o.msg||'¡'+ARC.gn(ARC.P(w))+'!')}else if(w===1)win(o.win||'¡Has ganado!');else sfx.lose()};
