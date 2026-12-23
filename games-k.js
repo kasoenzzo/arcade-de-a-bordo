@@ -1,325 +1,278 @@
-/* Séptima tanda (mente y cartas): capitales, 24, colores engañosos, series, tabla de números, memoria visual,
+/* Octava tanda (mente y cartas): capitales, 24, colores engañosos, series, tabla de números, memoria visual,
    pirámide, golf de cartas, tres picos, cinquillo, ocho locos, mayor o menor, vídeo póquer y diez mil */
 (()=>{
-const A=ARC,{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,col,stage,sfx,win,toast,record,norm,I,G}=A;
+const A=ARC,{store,shuf,clamp,$,fmt,seg,segOn,chip,head,MODE,sfx,win,toast,settle,lvl,vs,mmss,I,G}=A,{cd,mesa,room,nope,SU,RK,NM:NOMC,SN}=A.naipe;
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),any=L=>L[Math.random()*L.length|0],esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+
+/* ===== Cuestionario de diez preguntas (capitales y series) =====
+   o:{key, extra, round(), ask(i)→{small,big,cls,opts:[[valor,texto]],ans,note,rep}} */
+const quiz=(el,o)=>{let q,qi,ok,L,lock,T=0,go2=null;const N=10;
+  el.innerHTML=head('',chip('q','Pregunta','1/10')+chip('ok','Aciertos',0)+chip('bs','Mejor','–'))+(o.extra||'')+`<div class="shell pap qzb"><div class="qzp" id="pb"></div><div class="qzq" id="qq"></div></div><div class="qzo" id="qo"></div><div class="status" id="st" aria-live="polite"></div>`;
+  const dots=()=>{$(el,'#pb').innerHTML=Array.from({length:N},(_,i)=>`<i class="${L[i]==null?i===qi?'ya':'':L[i]?'si':'nop2'}"></i>`).join('');$(el,'#q').textContent=Math.min(N,qi+1)+'/'+N;$(el,'#ok').textContent=ok;const b=store.get(o.key,0);$(el,'#bs').textContent=b?b+'/'+N:'–'};
+  const ask=()=>{lock=false;go2=null;q=o.ask(qi);dots();$(el,'#qq').className='qzq '+(q.cls||'');$(el,'#qq').innerHTML=`<small>${q.small}</small><b>${q.big}</b>`;$(el,'#qo').innerHTML=q.opts.map(([v,t])=>`<button data-o="${esc(v)}">${t}</button>`).join('');$(el,'#st').textContent=''};
+  const pick=b=>{if(lock){if(go2){clearTimeout(T);go2()}return}lock=true;const r=b.dataset.o===String(q.ans);L[qi]=r;b.classList.add(r?'si':'nop2');if(r){ok++;sfx.good();A.buzz(12)}else{sfx.bad();A.buzz(50);el.querySelectorAll('#qo button').forEach(x=>{if(x.dataset.o===String(q.ans))x.classList.add('si')});if(q.rep)rep.push(q.rep)}o.after&&o.after(r,q);dots();if(q.note)$(el,'#st').textContent=q.note;
+    go2=()=>{go2=null;qi++;qi<N?ask():end()};T=setTimeout(()=>go2&&go2(),r?q.note?1300:650:1900)};
+  let rep=[];const end=()=>{qi=N;dots();$(el,'#qq').className='qzq fin';$(el,'#qq').innerHTML=`<small>Resultado</small><b>${ok} de ${N}</b>${rep.length?`<div class="qzr"><u>A repasar</u>${rep.slice(0,5).map(r=>`<span>${r}</span>`).join('')}</div>`:'<div class="qzr"><u>Todas bien</u></div>'}`;$(el,'#qo').innerHTML='';$(el,'#st').textContent='';A.finish(ok,{key:o.key,unit:['acierto','aciertos'],title:ok===N?'¡Todas bien!':'Ronda terminada',good:ok>=7});dots()};
+  const start=()=>{clearTimeout(T);qi=0;ok=0;L=[];rep=[];o.round&&o.round();ask()};A.again=start;$(el,'#qo').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b)});$(el,'.qzb').addEventListener('click',()=>{if(lock&&go2){clearTimeout(T);go2()}});
+  A.keyH=e=>{if(/^[1-4]$/.test(e.key)){const b=el.querySelectorAll('#qo button')[e.key-1];b&&pick(b)}};start();return{start,stop:()=>clearTimeout(T)}};
 
 /* ===== Capitales ===== */
-const CAPS=`Alemania:Berlín|Francia:París|Italia:Roma|Portugal:Lisboa|Reino Unido:Londres|Irlanda:Dublín|Bélgica:Bruselas|Países Bajos:Ámsterdam|Suiza:Berna|Austria:Viena|Polonia:Varsovia|Chequia:Praga|Eslovaquia:Bratislava|Hungría:Budapest|Rumanía:Bucarest|Bulgaria:Sofía|Grecia:Atenas|Croacia:Zagreb|Serbia:Belgrado|Eslovenia:Liubliana|Suecia:Estocolmo|Noruega:Oslo|Finlandia:Helsinki|Dinamarca:Copenhague|Islandia:Reikiavik|Estonia:Tallin|Letonia:Riga|Lituania:Vilna|Ucrania:Kiev|Rusia:Moscú|Turquía:Ankara|Egipto:El Cairo|Marruecos:Rabat|Argelia:Argel|Túnez:Túnez|Kenia:Nairobi|Etiopía:Adís Abeba|Nigeria:Abuya|Ghana:Acra|Senegal:Dakar|Angola:Luanda|Japón:Tokio|Corea del Sur:Seúl|China:Pekín|India:Nueva Delhi|Tailandia:Bangkok|Vietnam:Hanói|Filipinas:Manila|Indonesia:Yakarta|Malasia:Kuala Lumpur|Pakistán:Islamabad|Irán:Teherán|Irak:Bagdad|Arabia Saudí:Riad|Jordania:Amán|Líbano:Beirut|Catar:Doha|Emiratos Árabes Unidos:Abu Dabi|Nepal:Katmandú|Mongolia:Ulán Bator|Australia:Canberra|Nueva Zelanda:Wellington|Canadá:Ottawa|Estados Unidos:Washington D. C.|México:Ciudad de México|Cuba:La Habana|Honduras:Tegucigalpa|Nicaragua:Managua|Costa Rica:San José|Panamá:Ciudad de Panamá|Colombia:Bogotá|Venezuela:Caracas|Ecuador:Quito|Perú:Lima|Chile:Santiago|Argentina:Buenos Aires|Uruguay:Montevideo|Paraguay:Asunción|Brasil:Brasilia|República Dominicana:Santo Domingo|El Salvador:San Salvador|Jamaica:Kingston|Kazajistán:Astaná|Uzbekistán:Taskent|Bangladés:Daca|Camboya:Nom Pen|Laos:Vientián|Siria:Damasco|Malta:La Valeta|Chipre:Nicosia|Albania:Tirana|Macedonia del Norte:Skopie|Montenegro:Podgorica|Bosnia y Herzegovina:Sarajevo|Moldavia:Chisináu|Bielorrusia:Minsk|Georgia:Tiflis|Armenia:Ereván|Azerbaiyán:Bakú|Andorra:Andorra la Vieja|España:Madrid|Guatemala:Ciudad de Guatemala|Afganistán:Kabul|Kuwait:Kuwait`.split('|').map(x=>x.split(':'));
+const PAIS={eu:'Alemania:Berlín:DE|Francia:París:FR|Italia:Roma:IT|Portugal:Lisboa:PT|España:Madrid:ES|Reino Unido:Londres:GB|Irlanda:Dublín:IE|Bélgica:Bruselas:BE|Países Bajos:Ámsterdam:NL|Suiza:Berna:CH|Austria:Viena:AT|Polonia:Varsovia:PL|Chequia:Praga:CZ|Eslovaquia:Bratislava:SK|Hungría:Budapest:HU|Rumanía:Bucarest:RO|Bulgaria:Sofía:BG|Grecia:Atenas:GR|Croacia:Zagreb:HR|Serbia:Belgrado:RS|Eslovenia:Liubliana:SI|Suecia:Estocolmo:SE|Noruega:Oslo:NO|Finlandia:Helsinki:FI|Dinamarca:Copenhague:DK|Islandia:Reikiavik:IS|Estonia:Tallin:EE|Letonia:Riga:LV|Lituania:Vilna:LT|Ucrania:Kiev:UA|Rusia:Moscú:RU|Malta:La Valeta:MT|Chipre:Nicosia:CY|Albania:Tirana:AL|Macedonia del Norte:Skopie:MK|Montenegro:Podgorica:ME|Bosnia y Herzegovina:Sarajevo:BA|Moldavia:Chisináu:MD|Bielorrusia:Minsk:BY|Andorra:Andorra la Vieja:AD',
+  am:'Canadá:Ottawa:CA|Estados Unidos:Washington D. C.:US|México:Ciudad de México:MX|Guatemala:Ciudad de Guatemala:GT|Belice:Belmopán:BZ|Honduras:Tegucigalpa:HN|El Salvador:San Salvador:SV|Nicaragua:Managua:NI|Costa Rica:San José:CR|Panamá:Ciudad de Panamá:PA|Cuba:La Habana:CU|República Dominicana:Santo Domingo:DO|Haití:Puerto Príncipe:HT|Jamaica:Kingston:JM|Colombia:Bogotá:CO|Venezuela:Caracas:VE|Ecuador:Quito:EC|Perú:Lima:PE|Chile:Santiago:CL|Argentina:Buenos Aires:AR|Uruguay:Montevideo:UY|Paraguay:Asunción:PY|Brasil:Brasilia:BR|Guyana:Georgetown:GY|Surinam:Paramaribo:SR',
+  as:'Turquía:Ankara:TR|Japón:Tokio:JP|Corea del Sur:Seúl:KR|China:Pekín:CN|India:Nueva Delhi:IN|Tailandia:Bangkok:TH|Vietnam:Hanói:VN|Filipinas:Manila:PH|Indonesia:Yakarta:ID|Malasia:Kuala Lumpur:MY|Pakistán:Islamabad:PK|Irán:Teherán:IR|Irak:Bagdad:IQ|Arabia Saudí:Riad:SA|Jordania:Amán:JO|Líbano:Beirut:LB|Catar:Doha:QA|Emiratos Árabes Unidos:Abu Dabi:AE|Nepal:Katmandú:NP|Mongolia:Ulán Bator:MN|Australia:Canberra:AU|Nueva Zelanda:Wellington:NZ|Kazajistán:Astaná:KZ|Uzbekistán:Taskent:UZ|Bangladés:Daca:BD|Camboya:Nom Pen:KH|Laos:Vientián:LA|Siria:Damasco:SY|Georgia:Tiflis:GE|Armenia:Ereván:AM|Azerbaiyán:Bakú:AZ|Afganistán:Kabul:AF',
+  af:'Egipto:El Cairo:EG|Marruecos:Rabat:MA|Argelia:Argel:DZ|Túnez:Túnez:TN|Libia:Trípoli:LY|Sudán:Jartum:SD|Etiopía:Adís Abeba:ET|Kenia:Nairobi:KE|Uganda:Kampala:UG|Ruanda:Kigali:RW|Nigeria:Abuya:NG|Ghana:Acra:GH|Senegal:Dakar:SN|Malí:Bamako:ML|Camerún:Yaundé:CM|Angola:Luanda:AO|Zambia:Lusaka:ZM|Zimbabue:Harare:ZW|Mozambique:Maputo:MZ|Madagascar:Antananarivo:MG|Namibia:Windhoek:NA'};
+const CAPS=Object.entries(PAIS).flatMap(([z,s])=>s.split('|').map(x=>[...x.split(':'),z])),flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+/* en algún sistema las banderas no se dibujan (salen dos letras): entonces ese modo no se ofrece */
+let FL=null;const flags=()=>{if(FL!=null)return FL;try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.font='20px sans-serif';x.fillStyle='#000';x.fillText(flag('DE'),0,19);const d=x.getImageData(0,0,24,24).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>90&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>60)n++;FL=n>20}catch(e){FL=false}return FL};
+A.flag=flag;A.flags=flags;
 G.caps={name:'Capitales',d:'¿Cuál es la capital? Diez preguntas por ronda',p:'1',ac:'sky',cat:'mente',
-  help:'Elige la respuesta correcta entre cuatro. Puedes jugar de país a capital o al revés. Cada ronda tiene diez preguntas; las que falles vuelven a salir más a menudo.',
+  help:'Elige la respuesta correcta entre cuatro. Puedes jugar de país a capital, al revés o con banderas, y escoger la zona del mundo. Cada ronda tiene diez preguntas; las que falles vuelven a salir más a menudo.',
   rec:()=>{const b=store.get('capsbest',0);return b?'Mejor ronda '+b+'/10':''},
   mount(el){
-  let mode=store.get('capsmode','pc'),Q,qi,ok,lock,miss=store.get('capsmiss',{});
-  el.innerHTML=head('',chip('q','Pregunta','1/10')+chip('ok','Aciertos',0)+chip('bs','Mejor',store.get('capsbest',0)))+seg('m',[['pc','País → capital'],['cp','Capital → país']],mode)+`<div class="qz" id="qz"></div>`;
-  const round=()=>{const pool=CAPS.slice().sort((a,b)=>(miss[b[0]]||0)-(miss[a[0]]||0)+(Math.random()-.5)*3);Q=pool.slice(0,10);qi=0;ok=0;ask()};
-  const ask=()=>{lock=false;const[c,k]=Q[qi],ans=mode==='pc'?k:c,others=shuf(CAPS.filter(x=>x[0]!==c)).slice(0,3).map(x=>mode==='pc'?x[1]:x[0]);const opts=shuf([ans,...others]);
-    $(el,'#q').textContent=(qi+1)+'/10';$(el,'#ok').textContent=ok;
-    $(el,'#qz').innerHTML=`<div class="qcard"><small>${mode==='pc'?'¿Cuál es la capital de…?':'¿De qué país es capital…?'}</small><b>${mode==='pc'?c:k}</b></div><div class="qopts">${opts.map(o=>`<button data-o="${o.replace(/"/g,'&quot;')}">${o}</button>`).join('')}</div><div class="qbar">${Q.map((_,i)=>`<i class="${i<qi?(Q[i].r?'y':'n'):i===qi?'c':''}"></i>`).join('')}</div>`;
-    $(el,'#qz').querySelectorAll('.qopts button').forEach(b=>b.onclick=()=>{if(lock)return;lock=true;const right=b.dataset.o===ans;Q[qi].r=right;b.classList.add(right?'y':'n');
-      if(!right){$(el,'#qz').querySelectorAll('.qopts button').forEach(x=>{if(x.dataset.o===ans)x.classList.add('y')});miss[c]=(miss[c]||0)+1;sfx.bad()}else{ok++;sfx.good();if(miss[c])miss[c]--}store.set('capsmiss',miss);
-      setTimeout(()=>{qi++;if(qi<10)ask();else end()},right?650:1300)})};
-  const end=()=>{const nb=ok>store.get('capsbest',0);if(nb)store.set('capsbest',ok);$(el,'#bs').textContent=store.get('capsbest',0);
-    $(el,'#qz').innerHTML=`<div class="qcard end"><small>Resultado</small><b>${ok} de 10</b><p>${ok===10?'¡Perfecto!':ok>=7?'¡Muy bien!':ok>=4?'No está mal':'A repasar'}</p></div><div class="bar"><button class="btn pri" id="ag">Otra ronda</button></div>`;
-    $(el,'#ag').onclick=()=>{sfx.pop();round()};if(ok>=7)win(nb?'¡Récord: '+ok+' de 10!':ok+' de 10');else sfx.good()};
-  $(el,'[data-seg=m]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('capsmode',mode);segOn(el,'m',mode);round()};
-  round()}};
+  let md=store.get('capsmode','pc'),zo=store.get('capszona','todo'),Q,ms=store.get('capsmiss',{});if(md==='ba'&&!flags())md='pc';
+  const pool=()=>CAPS.filter(c=>zo==='todo'||c[3]===zo),z=quiz(el,{key:'capsbest',extra:seg('m',[['pc','Capital'],['cp','País'],...(flags()?[['ba','Bandera']]:[])],md)+seg('z',[['todo','Mundo'],['eu','Europa'],['am','América'],['as','Asia'],['af','África']],zo),
+    round:()=>{Q=pool().filter(c=>md==='ba'||!c[1].includes(c[0])).map(c=>[c,(ms[c[0]]||0)*1.6+Math.random()*3]).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);shuf(Q)},
+    ask:i=>{const c=Q[i],a=md==='pc'?1:0,O=shuf(CAPS.filter(x=>x!==c&&x[3]===c[3])).slice(0,3).concat([c]);return{small:md==='pc'?'¿Cuál es la capital de…?':md==='cp'?'¿De qué país es capital…?':'¿De qué país es esta bandera?',big:md==='pc'?c[0]:md==='cp'?c[1]:flag(c[2]),cls:md==='ba'?'ban':c[a?0:1].length>15?'lar':'',opts:shuf(O).map(x=>[x[a],x[a]]),ans:c[a],rep:md==='ba'?flag(c[2])+' '+c[0]:c[0]+' · '+c[1],c}},
+    after:(r,q)=>{const k=q.c[0];if(r){if(ms[k])ms[k]--}else ms[k]=Math.min(5,(ms[k]||0)+1);store.set('capsmiss',ms)}});
+  $(el,'[data-seg=m]').onclick=e=>{const x=e.target.closest('button');if(!x)return;md=x.dataset.v;store.set('capsmode',md);segOn(el,'m',md);z.start()};$(el,'[data-seg=z]').onclick=e=>{const x=e.target.closest('button');if(!x)return;zo=x.dataset.v;store.set('capszona',zo);segOn(el,'z',zo);z.start()};return z.stop}};
 
 /* ===== 24 ===== */
 const solve24=ns=>{const W=t=>/[×÷]/.test(t)&&!/^\(.*\)$/.test(t)?`(${t})`:t;const rec=a=>{if(a.length===1)return Math.abs(a[0].v-24)<1e-6?a[0].s:null;for(let i=0;i<a.length;i++)for(let j=0;j<a.length;j++){if(i===j)continue;const r=a.filter((_,k)=>k!==i&&k!==j),x=a[i],y=a[j];
     const cands=[{v:x.v+y.v,s:`(${x.s} + ${y.s})`},{v:x.v-y.v,s:`(${x.s} − ${y.s})`},{v:x.v*y.v,s:`${x.s} × ${W(y.s)}`}];if(Math.abs(y.v)>1e-9)cands.push({v:x.v/y.v,s:`${x.s} ÷ ${W(y.s)}`});
     for(const c of cands){const s=rec([...r,c]);if(s)return s}}return null};const r=rec(ns.map(v=>({v,s:String(v)})));if(r&&r[0]==='('){let d=0,ok=true;for(let i=0;i<r.length-1;i++){d+=r[i]==='('?1:r[i]===')'?-1:0;if(!d){ok=false;break}}if(ok&&r.endsWith(')'))return r.slice(1,-1)}return r};
 G.t24={name:'24',d:'Combina cuatro números para llegar a 24',p:'1',ac:'red',cat:'mente',
-  help:'Usa los cuatro números una sola vez cada uno, con sumas, restas, multiplicaciones y divisiones, para conseguir 24. Toca un número, una operación y otro número: el resultado sustituye a los dos. Todas las tiradas tienen solución.',
-  rec:()=>{const n=store.get('t24wins',0);return n?n+' resueltos':''},
+  help:'Usa los cuatro números, una vez cada uno, con sumas, restas, multiplicaciones y divisiones, hasta conseguir 24. Toca un número, una operación y otro número: el resultado sustituye a los dos. Todas las tiradas tienen solución. En «Fácil» siempre hay una sin fracciones ni negativos.',
+  rec:()=>{const n=store.get('t24wins',0);return n?n+(n===1?' resuelto':' resueltos'):''},
   mount(el){
-  let N,sel=-1,op=null,hist,streak=0;
-  el.innerHTML=head('',chip('ok','Resueltos',store.get('t24wins',0))+chip('rc','Racha',0))+`<div class="t24" id="tg"></div><div class="t24o" id="to"><button data-o="+">+</button><button data-o="-">−</button><button data-o="*">×</button><button data-o="/">÷</button></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn" id="sk">Ver solución</button><button class="btn pri" id="nx">Otros</button></div>`;
-  const fr=v=>{if(Number.isInteger(v))return String(v);for(let d=2;d<=12;d++){const n=v*d;if(Math.abs(n-Math.round(n))<1e-9)return Math.round(n)+'/'+d}return v.toFixed(2)};
-  const deal=()=>{let ns;do{ns=Array.from({length:4},()=>1+Math.random()*9|0)}while(!solve24(ns));N=ns.map((v,i)=>({v,id:i}));hist=[];sel=-1;op=null;draw('Toca un número')};
-  const draw=m=>{$(el,'#tg').innerHTML=N.map((n,i)=>`<button data-i="${i}" class="${i===sel?'sl':''}">${fr(n.v)}</button>`).join('');$(el,'#to').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===op));$(el,'#un').disabled=!hist.length;$(el,'#st').textContent=m||''};
-  $(el,'#tg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(sel<0||op==null||i===sel){sel=i===sel?-1:i;sfx.tap();draw(sel<0?'Toca un número':'Ahora una operación');return}
-    const a=N[sel].v,c=N[i].v;let v;if(op==='+')v=a+c;else if(op==='-')v=a-c;else if(op==='*')v=a*c;else{if(c===0){sfx.bad();return}v=a/c}
-    hist.push(N.map(x=>({...x})));const keep=N.filter((_,k)=>k!==sel&&k!==i);keep.splice(Math.min(sel,i),0,{v});N=keep;sel=-1;op=null;sfx.pop();
-    if(N.length===1){if(Math.abs(N[0].v-24)<1e-6){streak++;store.set('t24wins',store.get('t24wins',0)+1);$(el,'#ok').textContent=store.get('t24wins',0);$(el,'#rc').textContent=streak;draw('¡24!');win(streak>2?'¡24! Racha de '+streak:'¡24!');setTimeout(deal,1200)}else{sfx.bad();draw('Da '+fr(N[0].v)+', no 24. Deshaz y prueba otra cosa')}}else draw('Sigue combinando')};
-  $(el,'#to').onclick=e=>{const b=e.target.closest('button');if(!b||sel<0)return;op=b.dataset.o;sfx.tap();draw('Ahora el segundo número')};
-  $(el,'#un').onclick=()=>{if(!hist.length)return;N=hist.pop();sel=-1;op=null;sfx.tap();draw('')};
-  $(el,'#sk').onclick=()=>{const orig=(hist[0]||N).map(x=>x.v);streak=0;$(el,'#rc').textContent=0;$(el,'#st').textContent='Solución: '+solve24(orig).replace(/^\((.*)\)$/,'$1')+' = 24';sfx.tap()};
-  $(el,'#nx').onclick=()=>{streak=0;$(el,'#rc').textContent=0;sfx.pop();deal()};deal()}};
+  let N,ini,sel=-1,op=null,hist,rc=store.get('t24run',0),done,k=0,lv=store.get('t24lv','1');
+  el.innerHTML=head('',chip('ok','Resueltos',0)+chip('rc','Racha',0)+chip('rb','Mejor racha',0))+seg('lv',[['1','Fácil'],['2','Difícil']],lv)+`<div class="shell pap cfb v24"><div class="cft"><small>Objetivo</small><b>24</b></div><div class="cfn cu4" id="nm"></div><div class="cfo" id="ops">${['+','−','×','÷'].map(o=>`<button data-o="${o}" aria-label="${{'+':'Sumar','−':'Restar','×':'Multiplicar','÷':'Dividir'}[o]}">${o}</button>`).join('')}</div><div class="cfs" id="ss"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn" id="sv">Solución</button><button class="btn pri" id="nw">Otra</button></div>`;
+  const fr=v=>{if(Math.abs(v-Math.round(v))<1e-9)return String(Math.round(v)).replace('-','−');for(let d=2;d<=12;d++){const n=v*d;if(Math.abs(n-Math.round(n))<1e-9)return `${Math.round(n)}/${d}`.replace('-','−')}return v.toFixed(2).replace('.',',')};
+  /* solución «limpia»: todos los pasos dan enteros positivos */
+  const facil=a=>{if(a.length===1)return a[0]===24;for(let i=0;i<a.length;i++)for(let j=0;j<a.length;j++){if(i===j)continue;const r=a.filter((_,q)=>q!==i&&q!==j),x=a[i],y=a[j],C=[];if(i<j){C.push(x+y,x*y)}if(x>y)C.push(x-y);if(y&&x%y===0)C.push(x/y);if(C.some(c=>facil([...r,c])))return true}return false};
+  const deal=()=>{let ns,t=0;do{ns=Array.from({length:4},()=>R(1,9))}while(!solve24(ns)||(lv==='1')!==facil(ns)&&t++<400);ini=ns;N=ns.map(v=>({v,k:'n'+k++}));hist=[];sel=-1;op=null;done=false;$(el,'#ss').textContent='';draw('Toca un número')};A.again=deal;
+  const draw=m=>{$(el,'#nm').innerHTML=N.map((n,i)=>`<button data-i="${i}" data-k="${n.k}" class="${i===sel?'sel':''}${n.m?' made':''}${n.nu?' nu':''}">${fr(n.v)}</button>`).join('');N.forEach(n=>delete n.nu);$(el,'#ops').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===op));$(el,'#un').disabled=!hist.length||done;$(el,'#sv').disabled=done;$(el,'#ok').textContent=store.get('t24wins',0);$(el,'#rc').textContent=rc;$(el,'#rb').textContent=store.get('t24runb',0);if(m!=null)$(el,'#st').textContent=m};
+  $(el,'#nm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||done)return;const i=+b.dataset.i;if(sel<0||!op||i===sel){sel=i===sel?-1:i;if(sel<0)op=null;sfx.tap();draw(sel<0?'Toca un número':'Ahora una operación');return}const a=N[sel].v,c=N[i].v;if(op==='÷'&&Math.abs(c)<1e-9){sfx.bad();draw('No se puede dividir entre cero');return}const v=op==='+'?a+c:op==='−'?a-c:op==='×'?a*c:a/c,t=`${fr(a)} ${op} ${fr(c)} = ${fr(v)}`;
+    hist.push(N.map(x=>({...x})));const kk=N.filter((_,q)=>q!==sel&&q!==i);kk.push({v,k:'n'+k++,m:1,nu:1});N=kk;sel=-1;op=null;sfx.pop();if(N.length>1){draw(t);return}if(Math.abs(v-24)<1e-6){done=true;rc++;store.set('t24run',rc);store.set('t24wins',store.get('t24wins',0)+1);if(rc>store.get('t24runb',0))store.set('t24runb',rc);draw(t);win(rc>1?`¡24! Racha de ${rc}`:'¡24!')}else{sfx.bad();draw(`Da ${fr(v)}, no 24. Deshaz y prueba otra cosa`)}});
+  $(el,'#ops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||done)return;if(sel<0){sfx.bad();draw('Primero toca un número');return}op=op===b.dataset.o?null:b.dataset.o;sfx.tap();draw(op?`${fr(N[sel].v)} ${op} …`:'Ahora una operación')});
+  $(el,'#un').onclick=()=>{if(!hist.length||done)return;N=hist.pop();sel=-1;op=null;sfx.tap();draw('')};const pierde=()=>{if(!done&&rc){rc=0;store.set('t24run',0)}};
+  $(el,'#sv').onclick=()=>{if(done)return;done=true;pierde();rc=0;store.set('t24run',0);sfx.move();$(el,'#ss').innerHTML=`<span>${solve24(ini)} = 24</span>`;draw('Esta es una de las soluciones')};$(el,'#nw').onclick=()=>{pierde();sfx.move();deal()};
+  $(el,'[data-seg=lv]').onclick=e=>{const x=e.target.closest('button');if(!x)return;lv=x.dataset.v;store.set('t24lv',lv);segOn(el,'lv',lv);deal()};deal()}};
 
 /* ===== Colores engañosos ===== */
 G.stroop={name:'Colores engañosos',d:'Toca el color de la tinta, no lo que pone',p:'1',ac:'lilac',cat:'mente',
-  help:'Aparece el nombre de un color escrito con tinta de otro color. Toca el botón del color de la tinta, no el de la palabra. Tienes 30 segundos; cada fallo resta dos.',
+  help:'Aparece el nombre de un color escrito con tinta de otro. Toca el botón con el color de la tinta, no el de la palabra. Tienes 30 segundos; cada fallo resta dos puntos. Cuando aparece «¿QUÉ PONE?», es al revés: cuenta la palabra.',
   rec:()=>{const b=store.get('stroopbest',0);return b?'Récord '+b:''},
   mount(el){
-  const C=[['ROJO','#ff4a3a'],['AZUL','#4a8cff'],['VERDE','#2cc480'],['AMARILLO','#ffd23f'],['MORADO','#a56bff'],['NARANJA','#ff9a2a']];let st='ready',sc,t,tm,w,ink;
-  el.innerHTML=head('',chip('sc','Puntos',0)+chip('tm','Tiempo',30)+chip('bs','Récord',store.get('stroopbest',0)))+`<div class="stp"><div class="stpw" id="w">¿Preparado?</div><div class="sto" id="o"></div></div><div class="bar"><button class="btn pri" id="go">Empezar</button></div>`;
-  const next=()=>{w=Math.random()*6|0;do{ink=Math.random()*6|0}while(ink===w&&Math.random()<.85);const n=$(el,'#w');n.textContent=C[w][0];n.style.color=C[ink][1];n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop');
-    const opts=shuf([ink,...shuf([0,1,2,3,4,5].filter(x=>x!==ink)).slice(0,3)]);$(el,'#o').innerHTML=opts.map(k=>`<button data-k="${k}" style="--c:${C[k][1]}">${C[k][0].toLowerCase()}</button>`).join('')};
-  const start=()=>{st='play';sc=0;t=30;$(el,'#sc').textContent=0;$(el,'#go').hidden=true;next();clearInterval(tm);tm=setInterval(()=>{t--;$(el,'#tm').textContent=t;if(t<=0)end()},1000)};
-  const end=()=>{clearInterval(tm);st='over';$(el,'#o').innerHTML='';$(el,'#w').textContent=sc+' puntos';$(el,'#w').style.color='';$(el,'#go').hidden=false;$(el,'#go').textContent='Otra vez';
-    if(sc>store.get('stroopbest',0)){store.set('stroopbest',sc);$(el,'#bs').textContent=sc;win('¡Récord: '+sc+'!')}else sfx.good()};
-  $(el,'#o').onclick=e=>{const b=e.target.closest('button');if(!b||st!=='play')return;if(+b.dataset.k===ink){sc++;sfx.tap()}else{sc=Math.max(0,sc-2);sfx.bad();A.buzz(40)}$(el,'#sc').textContent=sc;next()};
-  $(el,'#go').onclick=start;return()=>clearInterval(tm)}};
+  const C=[['ROJO','#d3281a'],['AZUL','#1f62d0'],['VERDE','#1f8a3f'],['AMARILLO','#e0a200'],['MORADO','#8038c4'],['NARANJA','#ee6a00']];let st='ready',sc=0,t=30,ti,w=-1,ink=-1,inv=false,last,run=0;
+  el.innerHTML=head('',chip('sc','Puntos',0)+chip('rc','Racha',0)+chip('bs','Récord','–'))+`<div class="shell pap spb"><div class="tmb"><i id="tb"></i></div><div class="spr" id="rg">¿De qué color está escrito?</div><div class="spw" id="w">COLORES</div></div><div class="qzo" id="qo"></div><div class="status" id="st" aria-live="polite" hidden></div><div class="bar"><button class="btn pri" id="go">Empezar</button></div>`;
+  const next=()=>{const pw=w,pi=ink;do{w=R(0,5);ink=R(0,5)}while(ink===w&&Math.random()<.85||w===pw&&ink===pi);inv=sc>=8&&Math.random()<.22;const n=$(el,'#w');n.textContent=C[w][0];n.style.color=C[ink][1];n.classList.remove('pum');void n.offsetWidth;n.classList.add('pum');$(el,'#rg').textContent=inv?'¿QUÉ PONE?':'¿De qué color está escrito?';$(el,'#rg').classList.toggle('inv',inv);
+    const a=inv?w:ink,b=inv?ink:w,O=[a];if(b!==a)O.push(b);shuf([0,1,2,3,4,5]).forEach(x=>{if(O.length<4&&!O.includes(x))O.push(x)});$(el,'#qo').innerHTML=shuf(O).map(q=>`<button data-k="${q}">${C[q][0][0]+C[q][0].slice(1).toLowerCase()}</button>`).join('')};
+  const ui=()=>{$(el,'#sc').textContent=sc;$(el,'#rc').textContent=run;$(el,'#bs').textContent=store.get('stroopbest',0)||'–';const b=$(el,'#tb');b.style.width=clamp(t/30*100,0,100)+'%';b.classList.toggle('low',t<7)};
+  const start=()=>{clearInterval(ti);st='play';sc=0;t=30;run=0;last=A.now();$(el,'#go').hidden=true;next();ui();ti=setInterval(()=>{const n=A.now();t-=(n-last)/1000;last=n;if(t<=0){t=0;clearInterval(ti);st='over';$(el,'#qo').innerHTML='';$(el,'#w').textContent=sc+(sc===1?' punto':' puntos');$(el,'#w').style.color='';$(el,'#rg').textContent='¡Tiempo!';$(el,'#rg').classList.remove('inv');$(el,'#go').hidden=false;$(el,'#go').textContent='Otra vez';A.finish(sc,{key:'stroopbest',title:'¡Tiempo!'})}ui()},100)};A.again=start;
+  $(el,'#qo').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||st!=='play')return;e.preventDefault();if(+b.dataset.k===(inv?w:ink)){sc++;run++;sfx.tap();A.buzz(8)}else{sc=Math.max(0,sc-2);run=0;sfx.bad();A.buzz(50);const s=$(el,'.spb');s.classList.remove('sacude');void s.offsetWidth;s.classList.add('sacude')}next();ui()});
+  $(el,'#go').onclick=()=>{sfx.move();start()};ui();return()=>clearInterval(ti)}};
 
 /* ===== Series ===== */
 G.series={name:'Series',d:'¿Qué número sigue? Descubre la regla',p:'1',ac:'jade',cat:'mente',
-  help:'Mira la serie de números y elige el que viene después. Las reglas van desde sumar siempre lo mismo hasta combinar dos operaciones o alternar dos series. Cada ronda tiene diez preguntas, cada vez más difíciles.',
+  help:'Mira la serie de números y elige el que viene después. Las reglas van desde sumar siempre lo mismo hasta combinar dos operaciones o alternar dos series. Cada ronda tiene diez preguntas, cada vez más difíciles, y al responder te enseña la regla.',
   rec:()=>{const b=store.get('serbest',0);return b?'Mejor ronda '+b+'/10':''},
   mount(el){
-  let qi,ok,lock,cur;
-  el.innerHTML=head('',chip('q','Pregunta','1/10')+chip('ok','Aciertos',0)+chip('bs','Mejor',store.get('serbest',0)))+`<div class="qz" id="qz"></div>`;
-  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-  const gens=[
-    ()=>{const a=R(1,20),d=R(2,9);return{s:[0,1,2,3,4].map(i=>a+i*d),n:a+5*d,rule:`Suma ${d} cada vez`}},
-    ()=>{const a=R(60,99),d=R(3,9);return{s:[0,1,2,3,4].map(i=>a-i*d),n:a-5*d,rule:`Resta ${d} cada vez`}},
-    ()=>{const a=R(1,4),r=R(2,3);return{s:[0,1,2,3,4].map(i=>a*r**i),n:a*r**5,rule:`Multiplica por ${r}`}},
-    ()=>{const a=R(1,9),d=R(1,3);const s=[a];let k=d;for(let i=0;i<5;i++){s.push(s[s.length-1]+k);k+=d}return{s:s.slice(0,5),n:s[5],rule:`Lo que se suma crece de ${d} en ${d}`}},
-    ()=>{const o=R(1,4);return{s:[1,2,3,4,5].map(i=>(i+o)**2),n:(6+o)**2,rule:'Cuadrados consecutivos'}},
-    ()=>{const a=R(1,5),b=R(1,6);const s=[a,b];while(s.length<6)s.push(s[s.length-1]+s[s.length-2]);return{s:s.slice(0,5),n:s[5],rule:'Cada número es la suma de los dos anteriores'}},
-    ()=>{const a=R(2,9),b=R(20,40),d=R(2,5),e=R(2,6);const s=[];for(let i=0;i<6;i++)s.push(i%2?b-(i>>1)*e:a+(i>>1)*d);return{s:s.slice(0,5),n:s[5],rule:'Dos series intercaladas'}},
-    ()=>{const a=R(1,5),m=R(2,3),d=R(1,4);const s=[a];for(let i=0;i<5;i++)s.push(s[s.length-1]*m+d);return{s:s.slice(0,5),n:s[5],rule:`Multiplica por ${m} y suma ${d}`}},
-    ()=>{const a=R(1,6),x=R(2,5),y=R(1,3);const s=[a];for(let i=0;i<5;i++)s.push(i%2?s[s.length-1]-y:s[s.length-1]+x);return{s:s.slice(0,5),n:s[5],rule:`Suma ${x}, resta ${y}, y así`}},
-    ()=>{const a=R(1,3);const s=[a];for(let i=0;i<5;i++)s.push(s[s.length-1]*(i+2));return{s:s.slice(0,5),n:s[5],rule:'Multiplica por 2, por 3, por 4…'}}];
-  const round=()=>{qi=0;ok=0;ask()};
-  const ask=()=>{lock=false;const lvl=Math.min(gens.length,3+qi);cur=gens[Math.random()*lvl|0]();const n=cur.n;const opts=new Set([n]);while(opts.size<4){const d=[1,2,3,-1,-2,-3,5,-5,10][Math.random()*9|0]*(Math.abs(n)>50?Math.ceil(Math.abs(n)/40):1);opts.add(n+d)}
-    $(el,'#q').textContent=(qi+1)+'/10';$(el,'#ok').textContent=ok;
-    $(el,'#qz').innerHTML=`<div class="qcard"><small>¿Qué número sigue?</small><b class="ser">${cur.s.join(', ')}, <span>?</span></b></div><div class="qopts">${shuf([...opts]).map(o=>`<button data-o="${o}">${fmt(o)}</button>`).join('')}</div><div class="qrule" id="qr"></div>`;
-    $(el,'#qz').querySelectorAll('.qopts button').forEach(b=>b.onclick=()=>{if(lock)return;lock=true;const right=+b.dataset.o===n;b.classList.add(right?'y':'n');if(right){ok++;sfx.good()}else{sfx.bad();$(el,'#qz').querySelectorAll('.qopts button').forEach(x=>{if(+x.dataset.o===n)x.classList.add('y')})}
-      $(el,'#qr').textContent='Regla: '+cur.rule;setTimeout(()=>{qi++;if(qi<10)ask();else end()},right?900:1800)})};
-  const end=()=>{const nb=ok>store.get('serbest',0);if(nb)store.set('serbest',ok);$(el,'#bs').textContent=store.get('serbest',0);
-    $(el,'#qz').innerHTML=`<div class="qcard end"><small>Resultado</small><b>${ok} de 10</b></div><div class="bar"><button class="btn pri" id="ag">Otra ronda</button></div>`;$(el,'#ag').onclick=()=>{sfx.pop();round()};if(ok>=7)win(nb?'¡Récord: '+ok+' de 10!':ok+' de 10');else sfx.good()};
-  round()}};
+  const mk=(a,f)=>{const s=[a];for(let i=0;i<5;i++)s.push(f(s,i));return s},GEN=[
+    ()=>{const d=R(2,9);return[mk(R(1,20),s=>s[s.length-1]+d),`Suma ${d} cada vez`]},()=>{const d=R(3,9);return[mk(R(60,99),s=>s[s.length-1]-d),`Resta ${d} cada vez`]},()=>{const r=R(2,3);return[mk(R(1,4),s=>s[s.length-1]*r),`Multiplica por ${r}`]},
+    ()=>{const d=R(1,3);return[mk(R(1,9),(s,i)=>s[s.length-1]+d*(i+1)),`Lo que se suma crece de ${d} en ${d}`]},()=>{const o=R(1,4);return[[1,2,3,4,5,6].map(i=>(i+o)**2),'Cuadrados seguidos']},()=>{const b=R(1,6);return[mk(R(1,5),(s,i)=>i?s[s.length-1]+s[s.length-2]:b),'Cada número es la suma de los dos anteriores']},
+    ()=>{const a=R(2,9),b=R(20,40),d=R(2,5),e=R(2,6);return[[0,1,2,3,4,5].map(i=>i%2?b-(i>>1)*e:a+(i>>1)*d),`Dos series mezcladas: una suma ${d} y la otra resta ${e}`]},()=>{const m=R(2,3),d=R(1,4);return[mk(R(1,5),s=>s[s.length-1]*m+d),`Multiplica por ${m} y suma ${d}`]},()=>{const x=R(3,7),y=R(1,2);return[mk(R(1,6),(s,i)=>s[s.length-1]+(i%2?-y:x)),`Suma ${x}, resta ${y}, y así`]},
+    ()=>[mk(R(1,3),(s,i)=>s[s.length-1]*(i+2)),'Multiplica por 2, por 3, por 4…'],()=>{const P=[2,3,5,7,11,13,17,19,23,29,31,37],k=R(0,6);return[P.slice(k,k+6),'Números primos seguidos']},()=>{const m=R(2,3),d=R(1,5);return[mk(R(2,5),(s,i)=>i%2?s[s.length-1]*m:s[s.length-1]+d),`Suma ${d}, multiplica por ${m}, y así`]}];let prev=-1;
+  const z=quiz(el,{key:'serbest',ask:i=>{let k;do{k=R(Math.max(0,i-5),Math.min(GEN.length-1,2+i))}while(k===prev);prev=k;const[s,r]=GEN[k](),n=s[5],O=new Set([n]),d=Math.max(1,Math.round(Math.abs(n-s[4])/3));const T=[s[4]+(s[4]-s[3]),n+d,n-d,n+1,n-1,n+2,n+10,n-2,n+3,n+5];shuf(T).forEach(x=>{if(O.size<4&&x!==s[4]&&x>=0)O.add(x)});for(let q=4;O.size<4;q++)O.add(n+q);return{small:'¿Qué número sigue?',big:s.slice(0,5).map(x=>`<i>${fmt(x)}</i>`).join('')+'<i class="inc">?</i>',cls:'ser',opts:shuf([...O]).map(x=>[x,fmt(x)]),ans:n,note:r,rep:s.slice(0,5).map(fmt).join(', ')+' → '+fmt(n)}}});return z.stop}};
 
 /* ===== Tabla de números ===== */
 G.schulte={name:'Tabla de números',d:'Toca los números en orden lo más rápido posible',p:'1',ac:'sun',cat:'mente',
-  help:'Toca los números en orden, del 1 al último, lo más rápido que puedas. Entrena la vista periférica: intenta mirar al centro de la tabla. Los fallos suman un segundo.',
-  rec:()=>{const b=store.get('sch5',0);return b?'Récord 5×5: '+(b/1000).toFixed(1)+' s':''},
+  help:'Toca los números en orden, del 1 al último, lo más rápido que puedas. Mira al centro de la tabla e intenta ver el resto sin mover los ojos. Cada fallo suma un segundo.',
+  rec:()=>{const b=store.get('sch5',0);return b?'Récord 5×5: '+(b/1000).toFixed(1).replace('.',',')+' s':''},
   mount(el){
-  let n=+store.get('schn','5'),nx,t0,tm,pen;
-  el.innerHTML=head('',chip('nx','Busca',1)+chip('tm','Tiempo','0.0')+chip('bs','Récord','–'))+seg('n',[['4','4×4'],['5','5×5'],['6','6×6']],String(n))+`<div class="shell"><div class="sch" id="sg"></div></div><div class="bar"><button class="btn pri" id="go">Nueva tabla</button></div>`;
-  const best=()=>{const b=store.get('sch'+n,0);$(el,'#bs').textContent=b?(b/1000).toFixed(1)+' s':'–'};
-  const deal=()=>{clearInterval(tm);nx=1;t0=0;pen=0;$(el,'#nx').textContent=1;$(el,'#tm').textContent='0.0';const g=$(el,'#sg');g.style.gridTemplateColumns=`repeat(${n},1fr)`;g.innerHTML=shuf(Array.from({length:n*n},(_,i)=>i+1)).map(v=>`<button data-v="${v}">${v}</button>`).join('');best()};
-  $(el,'#sg').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('dn'))return;const v=+b.dataset.v;
-    if(v!==nx){pen+=1000;sfx.bad();b.classList.remove('er');void b.offsetWidth;b.classList.add('er');return}
-    if(nx===1){t0=performance.now();tm=setInterval(()=>$(el,'#tm').textContent=((performance.now()-t0+pen)/1000).toFixed(1),100)}
-    b.classList.add('dn');sfx.tap();nx++;$(el,'#nx').textContent=Math.min(nx,n*n);
-    if(nx>n*n){clearInterval(tm);const ms=Math.round(performance.now()-t0+pen);$(el,'#tm').textContent=(ms/1000).toFixed(1);const nb=record('sch'+n,ms,true);best();nb?win('¡Récord: '+(ms/1000).toFixed(1)+' s!'):(sfx.good(),toast((ms/1000).toFixed(1)+' segundos'))}};
-  $(el,'#go').onclick=()=>{sfx.pop();deal()};$(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;n=+x.dataset.v;store.set('schn',String(n));segOn(el,'n',x.dataset.v);deal()};
-  deal();return()=>clearInterval(tm)}};
+  let n=+store.get('schn','5'),nx,t0,ti,pen,done;const f1=ms=>(ms/1000).toFixed(1).replace('.',',');
+  el.innerHTML=head('',chip('nx','Busca',1)+chip('tm','Tiempo','0,0')+chip('bs','Récord','–'))+seg('n',[['4','4×4'],['5','5×5'],['6','6×6']],String(n))+`<div class="shell pap"><div class="stb" id="sg"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva tabla</button></div>`;
+  const deal=()=>{clearInterval(ti);nx=1;t0=0;pen=0;done=false;$(el,'#nx').textContent=1;$(el,'#tm').textContent='0,0';const g=$(el,'#sg'),b=store.get('sch'+n,0);g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;g.dataset.n=n;g.innerHTML=shuf(Array.from({length:n*n},(_,i)=>i+1)).map(v=>`<button data-v="${v}">${v}</button>`).join('');$(el,'#bs').textContent=b?f1(b)+' s':'–';$(el,'#st').textContent='Toca el 1 y empieza el reloj'};A.again=deal;const el2=()=>A.now()-t0+pen;
+  $(el,'#sg').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('hecho')||done)return;e.preventDefault();const v=+b.dataset.v;if(v!==nx){if(t0)pen+=1000;sfx.bad();A.buzz(40);b.classList.remove('err2');void b.offsetWidth;b.classList.add('err2');return}if(nx===1){t0=A.now();ti=setInterval(()=>$(el,'#tm').textContent=f1(el2()),100);$(el,'#st').textContent=''}
+    b.classList.add('hecho');sfx.note(330+nx*14,.06);A.buzz(6);nx++;$(el,'#nx').textContent=Math.min(nx,n*n);if(nx>n*n){clearInterval(ti);done=true;const ms=Math.round(el2());$(el,'#tm').textContent=f1(ms);const nt=pen?`${pen/1000} ${pen===1000?'fallo':'fallos'}`:'Sin fallos';A.finish(ms,{key:'sch'+n,lower:true,fmt:x=>f1(x)+' s',title:`Tabla de ${n}×${n}`,note:nt,good:true});$(el,'#st').textContent=f1(ms)+' segundos';$(el,'#bs').textContent=f1(store.get('sch'+n,0))+' s'}});
+  $(el,'#nw').onclick=()=>{sfx.move();deal()};$(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;n=+x.dataset.v;store.set('schn',String(n));segOn(el,'n',x.dataset.v);deal()};deal();return()=>clearInterval(ti)}};
 
 /* ===== Memoria visual ===== */
 G.vmem={name:'Memoria visual',d:'Recuerda qué casillas se han iluminado',p:'1',ac:'sky',cat:'mente',
-  help:'Unas casillas se iluminan un momento. Cuando se apaguen, tócalas todas. Cada acierto añade una casilla más y el tablero crece. Tienes tres vidas.',
+  help:'Unas casillas se iluminan un momento. Cuando se apaguen, tócalas todas, en el orden que quieras. Cada nivel añade una más y el tablero va creciendo. Tienes tres vidas.',
   rec:()=>{const b=store.get('vmembest',0);return b?'Récord nivel '+b:''},
   mount(el){
-  let lv,lives,on,got,st,tmo;
-  el.innerHTML=head('',chip('lv','Nivel',1)+chip('vd','Vidas',3)+chip('bs','Récord',store.get('vmembest',0)))+`<div class="shell"><div class="vm" id="vm"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="go">Empezar</button></div>`;
-  const size=()=>lv<4?3:lv<8?4:lv<13?5:6;
-  const round=()=>{const n=size(),k=Math.min(n*n-2,2+lv);on=new Set(shuf([...Array(n*n).keys()]).slice(0,k));got=new Set();st='show';const g=$(el,'#vm');g.style.gridTemplateColumns=`repeat(${n},1fr)`;
-    g.innerHTML=Array.from({length:n*n},(_,i)=>`<button data-i="${i}" class="${on.has(i)?'lit':''}"></button>`).join('');$(el,'#lv').textContent=lv;$(el,'#vd').textContent=lives;$(el,'#st').textContent='Memoriza…';
-    clearTimeout(tmo);tmo=setTimeout(()=>{g.querySelectorAll('.lit').forEach(b=>b.classList.remove('lit'));st='play';$(el,'#st').textContent=`Toca las ${k} casillas`},900+k*120)};
-  const start=()=>{lv=1;lives=3;$(el,'#go').hidden=true;round()};
-  $(el,'#vm').onclick=e=>{const b=e.target.closest('button');if(!b||st!=='play')return;const i=+b.dataset.i;if(got.has(i))return;
-    if(on.has(i)){got.add(i);b.classList.add('ok');sfx.tap();if(got.size===on.size){st='wait';sfx.good();lv++;if(lv-1>store.get('vmembest',0)){store.set('vmembest',lv-1);$(el,'#bs').textContent=lv-1}setTimeout(round,600)}}
-    else{b.classList.add('no');lives--;sfx.bad();A.buzz(50);$(el,'#vd').textContent=lives;st='wait';$(el,'#vm').querySelectorAll('button').forEach(x=>{if(on.has(+x.dataset.i)&&!got.has(+x.dataset.i))x.classList.add('miss')});
-      if(lives<=0){$(el,'#st').textContent=`Fin: nivel ${lv}`;$(el,'#go').hidden=false;$(el,'#go').textContent='Otra vez';lv-1>=store.get('vmembest',0)&&lv>3?win('¡Nivel '+(lv-1)+'!'):sfx.lose()}else setTimeout(round,1100)}};
-  $(el,'#go').onclick=()=>{sfx.pop();start()};$(el,'#st').textContent='Pulsa Empezar';return()=>clearTimeout(tmo)}};
+  let lv=1,vd=3,on=new Set(),ya=new Set(),st='ready',T=0;const vm=()=>$(el,'#vm');
+  el.innerHTML=head('',chip('lv','Nivel',1)+chip('vd','Vidas',3)+chip('bs','Récord','–'))+`<div class="shell"><div class="vmb" id="vm"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="go">Empezar</button></div>`;
+  const ui=m=>{$(el,'#lv').textContent=lv;$(el,'#vd').textContent=vd;$(el,'#bs').textContent=store.get('vmembest',0)||'–';if(m!=null)$(el,'#st').textContent=m},grid=()=>{const n=lv<4?3:lv<8?4:lv<13?5:6;vm().style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;vm().innerHTML=Array.from({length:n*n},(_,i)=>`<button data-i="${i}" aria-label="Casilla ${i+1}"></button>`).join('');return n};
+  const round=()=>{const n=grid(),k=Math.min(n*n-2,2+lv);on=new Set(shuf([...Array(n*n).keys()]).slice(0,k));ya=new Set();st='show';ui('Memoriza…');clearTimeout(T);T=setTimeout(()=>{vm().querySelectorAll('button').forEach((b,i)=>b.classList.toggle('luz',on.has(i)));sfx.pop();T=setTimeout(()=>{vm().querySelectorAll('.luz').forEach(b=>b.classList.remove('luz'));st='play';ui(`Toca las ${k} casillas`)},850+k*130)},350)};
+  const start=()=>{lv=1;vd=3;$(el,'#go').hidden=true;round()};A.again=start;
+  vm().addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(st==='ready'){start();return}if(!b||st!=='play')return;e.preventDefault();const i=+b.dataset.i;if(ya.has(i))return;if(on.has(i)){ya.add(i);b.classList.add('bien2');sfx.note(420+ya.size*45,.08);A.buzz(8);if(ya.size===on.size){st='wait';sfx.good();const g=lv;lv++;if(g>store.get('vmembest',0))store.set('vmembest',g);ui('¡Bien!');clearTimeout(T);T=setTimeout(round,750)}return}
+    b.classList.add('mal2');vd--;sfx.bad();A.buzz(60);st='wait';vm().querySelectorAll('button').forEach((x,q)=>{if(on.has(q)&&!ya.has(q))x.classList.add('era')});if(vd<=0){st='over';ui('Sin vidas');$(el,'#go').hidden=false;$(el,'#go').textContent='Otra vez';const g=lv-1;A.finish(g,{key:'vmembest',prev:prev0,fmt:x=>x?'Nivel '+x:'Ningún nivel',title:'Sin vidas',good:g>=5});prev0=store.get('vmembest',0)}else{ui(vd===1?'Te queda una vida':'Te quedan dos vidas');clearTimeout(T);T=setTimeout(round,1500)}});let prev0=store.get('vmembest',0);
+  $(el,'#go').onclick=()=>{sfx.move();start()};grid();ui('Toca el tablero para empezar');return()=>clearTimeout(T)}};
 
-/* ===== Cartas francesas comunes ===== */
-const SU=['♠\uFE0E','♥\uFE0E','♦\uFE0E','♣\uFE0E'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],red=c=>c.s===1||c.s===2;
-const deck52=()=>{const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});return shuf(d)};
-const fc=(c,attrs='',cls='')=>!c||c.u===false?`<span class="naipe dn ${cls}" ${attrs}></span>`:`<span class="naipe${red(c)?' r':''} ${cls}" ${attrs}><b>${RK[c.r]}</b><i>${SU[c.s]}</i><em>${SU[c.s]}</em></span>`;
+/* ===== Solitarios de mesa: pirámide, golf y tres picos ===== */
+const mazo52=()=>shuf([...Array(52).keys()].map(i=>({s:i%4,r:(i>>2)+1}))),ult=p=>p[p.length-1],BSOL='<div class="status" id="st" aria-live="polite"></div><div class="bar tight"><button class="btn" id="un">Deshacer</button><button class="btn" id="hn">Pista</button><button class="btn pri" id="nw">Nueva partida</button></div>';
+/* armazón común: guarda la partida, deshace, lleva el reloj y anima.
+   o:{key, chips, nueva()→estado, draw(s,fe,tb,aviso), can(loc), tap(loc), drop(a,b), hint(), ui()} */
+const soli=(el,o)=>{let s,H=[];el.innerHTML=head('',o.chips)+`<div class="felt" id="fe"><div class="tabl" id="tb"></div></div>${BSOL}`;const fe=$(el,'#fe'),tb=$(el,'#tb');
+  const api={get s(){return s},fe,tb,snap:()=>{H.push(JSON.stringify(s));if(H.length>200)H.shift();s.mv=(s.mv||0)+1},save:()=>store.set(o.key,s.fin?null:s)};
+  const draw=()=>{const W=fe.clientWidth-12;if(W<120)return;tb.style.height='0px';const Hh=Math.max(220,fe.clientHeight-tb.offsetTop-10);tb.style.height=Hh+'px';o.draw(s,W,Hh);$(el,'#un').disabled=!H.length||!!s.fin;$(el,'#hn').disabled=!!s.fin;const t=$(el,'#tm');if(t)t.textContent=mmss(s.t||0);api.save()};
+  const M=mesa(fe,{draw,can:l=>!s.fin&&o.can(l),tap:l=>s.fin?null:o.tap(l),drop:(a,b)=>o.drop(a,b)});api.M=M;api.paint=()=>M.paint();
+  const nueva=()=>{H=[];s=Object.assign({t:0,mv:0},o.nueva());draw();if(!A.calm()){const c=[...tb.querySelectorAll('.cd')],r0=(tb.querySelector('.mzo')||tb).getBoundingClientRect();c.forEach((e,i)=>{const r=e.getBoundingClientRect();e.animate([{transform:`translate(${r0.left-r.left}px,${r0.top-r.top}px)`,opacity:0},{transform:'none',opacity:1}],{duration:240,delay:i*9,fill:'backwards',easing:'cubic-bezier(.2,.8,.3,1)'})})}};
+  $(el,'#un').onclick=()=>{if(!H.length||s.fin)return;const t=s.t;s=JSON.parse(H.pop());s.t=t;o.des&&o.des();sfx.tap();M.paint()};$(el,'#hn').onclick=()=>{if(!s.fin)o.hint()};$(el,'#nw').onclick=()=>{sfx.move();nueva()};
+  const tk=setInterval(()=>{if(s&&s.mv&&!s.fin){s.t=(s.t||0)+1;const e=$(el,'#tm');if(e)e.textContent=mmss(s.t)}},1000);api.init=()=>{const v=store.get(o.key,null);if(v&&!v.fin&&o.vale(v)){s=v;draw()}else nueva()};api.stop=()=>{clearInterval(tk);M.stop();if(s)api.save()};return api};
+const pos=(x,y,z)=>`left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;z-index:${z}`,mzo=(n,x,y,loc)=>n?`<div class="cd dn mzo" data-loc="${loc}" style="${pos(x,y,1)}"><b class="ctn">${n}</b></div>`:`<div class="pile mzo" data-loc="${loc}" style="${pos(x,y,1)}"></div>`;
 
 /* ===== Pirámide ===== */
 G.pyr={name:'Pirámide',d:'Forma parejas que sumen 13 para deshacer la pirámide',p:'1',ac:'sun',cat:'cartas',
-  help:'Retira parejas de cartas descubiertas que sumen 13 (J vale 11, Q 12 y K 13: la K se retira sola). Una carta está libre si no tiene cartas encima. Puedes usar la carta del montón descartado y robar del mazo; el mazo se puede recorrer tres veces.',
+  help:'Retira parejas de cartas libres que sumen 13: la J vale 11, la Q 12 y la K 13, que se retira sola. Una carta está libre si no tiene otras encima. También vale la carta descubierta del mazo, que se puede recorrer tres veces. Toca las dos o arrastra una sobre otra.',
   rec:()=>{const n=store.get('pyrwins',0);return n?n+' ganadas':''},
   mount(el){
-  let P,stock,waste,sel,passes,done,hist;
-  el.innerHTML=head('',chip('lf','Quedan',28)+chip('ps','Vueltas','1/3')+chip('wn','Ganadas',store.get('pyrwins',0)))+`<div class="shell"><div class="py" id="py"></div><div class="pyb"><div id="stk"></div><div id="wst"></div></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const idx=(r,c)=>r*(r+1)/2+c;
-  const free=i=>{if(!P[i])return false;let r=0;while(idx(r+1,0)<=i)r++;const c=i-idx(r,0);if(r===6)return true;return !P[idx(r+1,c)]&&!P[idx(r+1,c+1)]};
-  const deal=()=>{const d=deck52();P=d.slice(0,28);stock=d.slice(28);waste=[];sel=null;passes=1;done=false;hist=[];draw()};
-  const val=c=>c.r;
-  const draw=()=>{let h='';for(let r=0;r<7;r++){h+='<div class="pyr">';for(let c=0;c<=r;c++){const i=idx(r,c),cd=P[i];h+=cd?fc(cd,`data-p="${i}"`,(free(i)?'fr':'bl')+(sel&&sel.p===i?' sl':'')):'<span class="naipe gone"></span>'}h+='</div>'}$(el,'#py').innerHTML=h;
-    $(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:(passes<3?'<span class="naipe empty" data-s="1">↻</span>':'<span class="naipe empty"></span>');
-    $(el,'#wst').innerHTML=waste.length?fc(waste[waste.length-1],'data-w="1"','fr'+(sel&&sel.w?' sl':'')):'<span class="naipe empty"></span>';
-    const left=P.filter(Boolean).length;$(el,'#lf').textContent=left;$(el,'#ps').textContent=passes+'/3';$(el,'#un').disabled=!hist.length;
-    $(el,'#st').textContent=done?'¡Pirámide despejada!':sel?'Elige otra carta que sume 13':'Toca cartas libres que sumen 13'};
-  const snap=()=>hist.push({P:P.slice(),stock:stock.slice(),waste:waste.slice(),passes});
-  const pick=s=>{const c=s.p!=null?P[s.p]:waste[waste.length-1];if(c.r===13){snap();remove(s);sfx.pop();return after()}
-    if(!sel){sel=s;sfx.tap();return draw()}if((sel.p!=null&&sel.p===s.p)||(sel.w&&s.w)){sel=null;return draw()}
-    const a=sel.p!=null?P[sel.p]:waste[waste.length-1];if(a.r+c.r===13){snap();remove(sel);remove(s);sel=null;sfx.pop();return after()}sel=s;sfx.tap();draw()};
-  const remove=s=>{if(s.p!=null)P[s.p]=null;else waste.pop()};
-  const after=()=>{sel=null;if(!P.some(Boolean)){done=true;store.set('pyrwins',store.get('pyrwins',0)+1);$(el,'#wn').textContent=store.get('pyrwins',0);draw();win('¡Pirámide resuelta!');return}draw()};
-  $(el,'#py').onclick=e=>{const x=e.target.closest('[data-p]');if(!x||done)return;const i=+x.dataset.p;if(!free(i)){sfx.bad();return}pick({p:i})};
-  $(el,'#wst').onclick=e=>{if(done||!waste.length)return;pick({w:1})};
-  $(el,'#stk').onclick=()=>{if(done)return;if(stock.length){snap();waste.push(stock.pop());sel=null;sfx.move();draw()}else if(passes<3){snap();stock=waste.reverse();waste=[];passes++;sel=null;sfx.tap();draw()}};
-  $(el,'#un').onclick=()=>{const h=hist.pop();if(!h)return;P=h.P;stock=h.stock;waste=h.waste;passes=h.passes;sel=null;done=false;sfx.tap();draw()};
-  $(el,'#nw').onclick=()=>{sfx.pop();deal()};deal()}};
+  const ix=(r,c)=>r*(r+1)/2+c,fila=i=>{let r=0;while(ix(r+1,0)<=i)r++;return r};let sel=null,X;
+  const libre=(P,i)=>{if(!P[i])return false;const r=fila(i),c=i-ix(r,0);return r===6||!P[ix(r+1,c)]&&!P[ix(r+1,c+1)]},carta=l=>l==='w'?ult(X.s.wa):X.s.P[+l.slice(2)],ok=l=>l==='w'?X.s.wa.length>0:l[0]==='p'&&libre(X.s.P,+l.slice(2));
+  const quita=L=>{X.snap();L.forEach(l=>{const c=carta(l);if(l==='w')X.s.wa.pop();else X.s.P[+l.slice(2)]=null;X.s.de.push(c)});sel=null;sfx.pop();A.buzz(12);if(!X.s.P.some(Boolean)){X.s.fin=1;store.set('pyrwins',store.get('pyrwins',0)+1);const nr=A.record('pyrt',X.s.t,true);setTimeout(()=>win(nr?`¡Pirámide deshecha en ${mmss(X.s.t)}!`:'¡Pirámide deshecha!'),420)}return true};
+  const pares=()=>{const S=X.s,L=S.P.map((c,i)=>c&&libre(S.P,i)?'p,'+i:null).filter(Boolean);if(S.wa.length)L.push('w');for(let a=0;a<L.length;a++){if(carta(L[a]).r===13)return[L[a]];for(let b=a+1;b<L.length;b++)if(carta(L[a]).r+carta(L[b]).r===13)return[L[a],L[b]]}return null};
+  const roba=()=>{const S=X.s;if(S.st.length){X.snap();S.wa.push(S.st.pop());sel=null;sfx.tap();return true}if(S.ps<3&&S.wa.length){X.snap();S.st=S.wa.reverse();S.wa=[];S.ps++;sel=null;sfx.move();return true}return false};
+  X=soli(el,{key:'sv_pyr',chips:chip('lf','Quedan',28)+chip('ps','Vueltas','1/3')+chip('tm','Tiempo','0:00')+chip('wn','Ganadas',0),vale:v=>v.P&&v.P.length===28&&v.de,des:()=>{sel=null},nueva:()=>{sel=null;const d=mazo52();return{P:d.slice(0,28),st:d.slice(28),wa:[],de:[],ps:1}},can:ok,
+    tap:l=>{if(l==='k')return roba();if(!ok(l)){sfx.bad();return false}const c=carta(l);if(c.r===13)return quita([l]);if(sel===l){sel=null;sfx.tap();return true}if(sel&&ok(sel)&&carta(sel).r+c.r===13)return quita([sel,l]);sel=l;sfx.tap();return true},
+    drop:(a,b)=>b!==a&&b!=='k'&&ok(b)&&carta(a).r+carta(b).r===13&&quita([a,b]),hint:()=>{const p=pares();if(p){X.M.hint(p);sfx.pop()}else if(X.s.st.length||X.s.ps<3&&X.s.wa.length){X.M.hint(['k']);toast('Roba del mazo')}else{sfx.bad();toast('No quedan jugadas: deshaz o empieza otra')}},
+    draw:(S,W,H)=>{const cw=Math.min((W-18)/7,(H-4)/5.6,66),g=Math.min(5,(W-7*cw)/6),ch=cw*1.4,dy=Math.min(ch*.72,(H-ch-4)/6),y0=Math.max(0,Math.min(18,(H-ch-6*dy)/2));X.fe.style.setProperty('--cw',cw+'px');let h=mzo(S.st.length,0,y0,'k');if(!S.st.length&&S.ps<3&&S.wa.length)h=h.replace('class="pile mzo"','class="pile mzo rec2"');
+      if(S.wa.length>1)h+=cd(S.wa[S.wa.length-2],'',pos(cw+6,y0,1));h+=S.wa.length?cd(ult(S.wa),'w',pos(cw+6,y0,2),{cls:sel==='w'?'sel':''}):`<div class="pile" style="${pos(cw+6,y0,1)}"></div>`;S.de.slice(-2).forEach((c,i)=>h+=cd(c,'',pos(W-cw,y0,i+1),{cls:'apag'}));if(!S.de.length)h+=`<div class="pile" style="${pos(W-cw,y0,1)}"></div>`;
+      for(let r=0;r<7;r++)for(let c=0;c<=r;c++){const i=ix(r,c);if(S.P[i])h+=cd(S.P[i],'p,'+i,pos(W/2+(c-r/2-.5)*(cw+g)+g/2-0,y0+r*dy,10+r),{cls:(libre(S.P,i)?'':'tapa')+(sel==='p,'+i?' sel':'')})}X.tb.innerHTML=h;
+      $(el,'#lf').textContent=S.P.filter(Boolean).length;$(el,'#ps').textContent=S.ps+'/3';$(el,'#wn').textContent=store.get('pyrwins',0);$(el,'#st').textContent=S.fin?'¡Pirámide deshecha!':!pares()&&!S.st.length&&(S.ps>=3||!S.wa.length)?'No quedan jugadas: deshaz o empieza otra':sel?`Busca un ${['','Q','J','10','9','8','7','6','5','4','3','2','A'][carta(sel).r]}: tiene que sumar 13`:'Toca dos cartas libres que sumen 13'}});
+  X.init();return X.stop}};
 
 /* ===== Golf de cartas ===== */
 G.cgolf={name:'Golf de cartas',d:'Sube o baja de una en una hasta vaciar las columnas',p:'1',ac:'jade',cat:'cartas',
-  help:'Toca la última carta de una columna si es una más o una menos que la carta de la pila (sin dar la vuelta de K a A). Si no puedes, roba del mazo. Al final se cuentan las cartas que quedan: cuantas menos, mejor.',
-  rec:()=>{const b=store.get('cgolfbest',0);return b!=null&&store.get('cgolfplayed',0)?'Mejor: '+b+' cartas':''},
+  help:'Lleva a la pila la última carta de una columna si vale una más o una menos que la que hay. Del As no se pasa al Rey ni al revés. Si no puedes seguir, roba del mazo. Al final cuentan las cartas que quedan: cuantas menos, mejor.',
+  rec:()=>{const b=store.get('cgolfbest',0);return store.get('cgolfplayed',0)?b?'Mejor: '+b+(b===1?' carta':' cartas'):'¡Todo vaciado!':''},
   mount(el){
-  let C,stock,pile,done,hist;
-  el.innerHTML=head('',chip('lf','Quedan',35)+chip('mz','Mazo',16)+chip('bs','Mejor',store.get('cgolfplayed',0)?store.get('cgolfbest',0):'–'))+`<div class="shell"><div class="cgf" id="cg"></div><div class="pyb"><div id="stk"></div><div id="pl"></div></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="un">Deshacer</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const deal=()=>{const d=deck52();C=Array.from({length:7},(_,i)=>d.slice(i*5,i*5+5));stock=d.slice(35);pile=[stock.pop()];done=false;hist=[];draw()};
-  const ok=c=>{const t=pile[pile.length-1];return Math.abs(c.r-t.r)===1};
-  const moves=()=>C.some(col=>col.length&&ok(col[col.length-1]));
-  const draw=()=>{$(el,'#cg').innerHTML=C.map((col,k)=>`<div class="cgc">${col.map((c,j)=>fc(c,j===col.length-1?`data-c="${k}"`:'',j===col.length-1&&ok(c)?'fr pl':''))
-      .join('')}</div>`).join('');$(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="naipe empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
-    const left=C.reduce((a,c)=>a+c.length,0);$(el,'#lf').textContent=left;$(el,'#mz').textContent=stock.length;$(el,'#un').disabled=!hist.length||done;
-    $(el,'#st').textContent=done?(left?`Fin: quedan ${left} cartas`:'¡Todas las columnas vacías!'):'Toca una carta una más o una menos que la de la pila'};
-  const finish=()=>{done=true;const left=C.reduce((a,c)=>a+c.length,0);store.set('cgolfplayed',store.get('cgolfplayed',0)+1);const b=store.get('cgolfbest',99);if(left<b||store.get('cgolfplayed',0)===1){store.set('cgolfbest',left);$(el,'#bs').textContent=left}draw();left===0?win('¡Golf perfecto!'):left<=5?win('¡Solo '+left+' cartas!'):(sfx.good(),toast('Quedan '+left))};
-  const check=()=>{if(!C.some(c=>c.length)){finish();return}if(!stock.length&&!moves())finish();else draw()};
-  $(el,'#cg').onclick=e=>{const x=e.target.closest('[data-c]');if(!x||done)return;const col=C[+x.dataset.c],c=col[col.length-1];if(!ok(c)){sfx.bad();return}hist.push({C:C.map(z=>z.slice()),stock:stock.slice(),pile:pile.slice()});pile.push(col.pop());sfx.pop();check()};
-  $(el,'#stk').onclick=()=>{if(done||!stock.length)return;hist.push({C:C.map(z=>z.slice()),stock:stock.slice(),pile:pile.slice()});pile.push(stock.pop());sfx.move();check()};
-  $(el,'#un').onclick=()=>{const h=hist.pop();if(!h)return;C=h.C;stock=h.stock;pile=h.pile;sfx.tap();draw()};$(el,'#nw').onclick=()=>{sfx.pop();deal()};deal()}};
+  let X;const ok=c=>c&&Math.abs(c.r-ult(X.s.pi).r)===1,quedan=S=>S.C.reduce((a,c)=>a+c.length,0),jug=()=>X.s.C.map((c,i)=>ok(ult(c))?i:-1).filter(i=>i>=0);
+  const fin=()=>{const S=X.s,n=quedan(S);if(n&&(S.st.length||jug().length))return;S.fin=1;const p=store.get('cgolfplayed',0),b=store.get('cgolfbest',99);store.set('cgolfplayed',p+1);setTimeout(()=>{if(!n){store.set('cgolfbest',0);store.set('cgolfw',store.get('cgolfw',0)+1);win(S.st.length?`¡Todo vaciado! Sobran ${S.st.length}`:'¡Todo vaciado!');return}if(p&&b===0){A.finish(n,{key:'cgolfb2',lower:true,unit:['carta','cartas'],title:'Fin del recorrido',good:n<=5});return}if(!p)store.set('cgolfbest',0);A.finish(n,{key:'cgolfbest',lower:true,unit:['carta','cartas'],title:'Fin del recorrido',good:n<=5})},430)};
+  const echa=k=>{const c=ult(X.s.C[k]);if(!ok(c)){return false}X.snap();X.s.C[k].pop();X.s.pi.push(c);X.s.ca=(X.s.ca||0)+1;sfx.note(400+Math.min(14,X.s.ca)*40,.12);A.buzz(10);fin();return true};
+  X=soli(el,{key:'sv_cgolf',chips:chip('lf','Quedan',35)+chip('ca','Cadena',0)+chip('mz','Mazo',16)+chip('bs','Mejor','–'),vale:v=>v.C&&v.pi,nueva:()=>{const d=mazo52(),C=Array.from({length:7},(_,i)=>d.slice(i*5,i*5+5)),st=d.slice(35),pi=[st.pop()];return{C,st,pi,ca:0}},can:l=>l[0]==='c'&&+l.split(',')[2]===X.s.C[+l.split(',')[1]].length-1,
+    tap:l=>{if(l==='k'){if(!X.s.st.length)return false;X.snap();X.s.pi.push(X.s.st.pop());X.s.ca=0;sfx.move();fin();return true}if(l==='q')return null;const[,k,j]=l.split(',').map(Number);if(j!==X.s.C[k].length-1||!echa(k)){sfx.bad();return false}return true},drop:(a,b)=>b==='q'&&echa(+a.split(',')[1]),
+    hint:()=>{const J=jug();if(J.length){/* mejor la que permite seguir encadenando */const v=k=>{const r=ult(X.s.C[k]).r;return X.s.C.filter((c,i)=>{const t=i===k?c[c.length-2]:ult(c);return t&&Math.abs(t.r-r)===1}).length};J.sort((a,b)=>v(b)-v(a));X.M.hint([`c,${J[0]},${X.s.C[J[0]].length-1}`,'q']);sfx.pop()}else{X.M.hint(['k']);toast('Roba del mazo')}},
+    draw:(S,W,H)=>{const cw=Math.min((W-30)/7,62),g=(W-7*cw)/6,ch=cw*1.4,yb=H-ch-2,up=Math.min(ch*.5,(yb-14-ch)/4);X.fe.style.setProperty('--cw',cw+'px');let h='';S.C.forEach((c,k)=>{const x=k*(cw+g);h+=`<div class="pile" style="${pos(x,0,0)}"></div>`;c.forEach((q,j)=>{const t=j===c.length-1;h+=cd(q,`c,${k},${j}`,pos(x,j*up,5+j),{cls:t?(ok(q)&&!S.fin?'brilla':''):'tapa2'})})});
+      const mx=W/2-cw-8,n=Math.min(4,Math.ceil(S.st.length/4));for(let i=n;i>0;i--)h+=`<div class="cd dn" style="${pos(mx-i*4,yb,0)}"></div>`;h+=mzo(S.st.length,mx,yb,'k');S.pi.slice(-2).forEach((c,i,a)=>h+=cd(c,i===a.length-1?'q':'',pos(W/2+8,yb,2+i),{cls:i===a.length-1?'dest':''}));X.tb.innerHTML=h;
+      $(el,'#lf').textContent=quedan(S);$(el,'#ca').textContent=S.ca||0;$(el,'#mz').textContent=S.st.length;const b=store.get('cgolfbest',0);$(el,'#bs').textContent=store.get('cgolfplayed',0)?b:'–';const q=quedan(S);$(el,'#st').textContent=S.fin?(q?`Quedan ${q} ${q===1?'carta':'cartas'}`:'¡Todo vaciado!'):jug().length?'Echa una carta una más o una menos':'Ninguna encaja: roba del mazo'}});
+  X.init();return X.stop}};
 
 /* ===== Tres picos ===== */
 G.peaks={name:'Tres picos',d:'Despeja tres montañas de cartas encadenando escaleras',p:'1',ac:'sky',cat:'cartas',
-  help:'Toca una carta descubierta que sea una más o una menos que la de la pila (de K se puede pasar a A y al revés). Las cartas se descubren al quedar libres. Cuantas más encadenes seguidas, más puntos. Si no puedes, roba.',
+  help:'Toca una carta destapada que valga una más o una menos que la de la pila; aquí del Rey sí se pasa al As y al revés. Las tapadas se dan la vuelta al quedar libres. Cuantas más encadenes sin robar, más vale cada una. Cada cima da 250 puntos y despejarlo todo, 500 más 50 por carta que sobre.',
   rec:()=>{const b=store.get('peaksbest',0);return b?'Récord '+fmt(b):''},
   mount(el){
-  const ROWS=[[0,1,2],[3,4,5,6,7,8],[9,10,11,12,13,14,15,16,17],[18,19,20,21,22,23,24,25,26,27]];
-  const COV={};for(let i=0;i<3;i++){COV[i]=[3+2*i,4+2*i]}for(let i=0;i<6;i++){const p=Math.floor(i/2);COV[3+i]=[9+i+p,10+i+p]}for(let i=0;i<9;i++)COV[9+i]=[18+i,19+i];
-  let T,stock,pile,score,chain,done;
-  el.innerHTML=head('',chip('sc','Puntos',0)+chip('ch','Cadena',0)+chip('bs','Récord',fmt(store.get('peaksbest',0))))+`<div class="shell"><div class="pk" id="pk"></div><div class="pyb"><div id="stk"></div><div id="pl"></div></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const freeI=i=>T[i]&&(!COV[i]||COV[i].every(j=>!T[j]));
-  const deal=()=>{const d=deck52();T=d.slice(0,28);stock=d.slice(28);pile=[stock.pop()];score=0;chain=0;done=false;draw()};
-  const ok=c=>{const t=pile[pile.length-1],d=Math.abs(c.r-t.r);return d===1||d===12};
-  const draw=()=>{const pos=[[2,8,14],[1,3,7,9,13,15],[0,2,4,6,8,10,12,14,16],[-1,1,3,5,7,9,11,13,15,17]];
-    $(el,'#pk').innerHTML=ROWS.map((r,ri)=>r.map((i,k)=>T[i]?`<div class="pkc" style="left:${(pos[ri][k]+2)/20*100}%;top:${ri*17}%">${freeI(i)?fc(T[i],`data-i="${i}"`,ok(T[i])?'fr pl':'fr'):fc({u:false})}</div>`:'').join('')).join('');
-    $(el,'#stk').innerHTML=stock.length?`<span class="naipe dn" data-s="1"><small>${stock.length}</small></span>`:'<span class="naipe empty"></span>';$(el,'#pl').innerHTML=fc(pile[pile.length-1]);
-    $(el,'#sc').textContent=fmt(score);$(el,'#ch').textContent=chain;$(el,'#st').textContent=done?(T.some(Boolean)?'Fin de la partida':'¡Tres picos despejados!'):'Toca una carta una más o una menos'};
-  const end=()=>{done=true;if(!T.some(Boolean))score+=stock.length*50+500;draw();if(score>store.get('peaksbest',0)){store.set('peaksbest',score);$(el,'#bs').textContent=fmt(score);win('¡Récord: '+fmt(score)+'!')}else if(!T.some(Boolean))win('¡Despejado!');else sfx.good()};
-  const anyMove=()=>T.some((c,i)=>c&&freeI(i)&&ok(c));
-  $(el,'#pk').onclick=e=>{const x=e.target.closest('[data-i]');if(!x||done)return;const i=+x.dataset.i;if(!ok(T[i])){sfx.bad();return}pile.push(T[i]);T[i]=null;chain++;score+=chain*10+([0,1,2].includes(i)?250:0);sfx.pop();
-    if(!T.some(Boolean)||(!stock.length&&!anyMove()))end();else draw()};
-  $(el,'#stk').onclick=()=>{if(done||!stock.length)return;pile.push(stock.pop());chain=0;sfx.move();if(!stock.length&&!anyMove())end();else draw()};
-  $(el,'#nw').onclick=()=>{sfx.pop();deal()};deal()}};
+  const COV={};for(let i=0;i<3;i++)COV[i]=[3+2*i,4+2*i];for(let i=0;i<6;i++){const p=i>>1;COV[3+i]=[9+i+p,10+i+p]}for(let i=0;i<9;i++)COV[9+i]=[18+i,19+i];
+  const px=i=>i<3?3*i+1.5:i<9?(i-3)+((i-3)>>1)+1:i<18?i-9+.5:i-18,py=i=>i<3?0:i<9?1:i<18?2:3;let X;
+  const lib=i=>X.s.T[i]&&(!COV[i]||COV[i].every(j=>!X.s.T[j])),ok=c=>{const d=Math.abs(c.r-ult(X.s.pi).r);return d===1||d===12},jug=()=>X.s.T.map((c,i)=>c&&lib(i)&&ok(c)?i:-1).filter(i=>i>=0);
+  const fin=()=>{const S=X.s,todo=!S.T.some(Boolean);if(!todo&&(S.st.length||jug().length))return;S.fin=1;if(todo)S.pt+=500+S.st.length*50;setTimeout(()=>A.finish(S.pt,{key:'peaksbest',title:todo?'¡Tres picos despejados!':`Quedan ${S.T.filter(Boolean).length} cartas`,good:todo}),450)};
+  const echa=i=>{const S=X.s,c=S.T[i];if(!lib(i)||!ok(c))return false;X.snap();const antes=[...S.T.keys()].filter(k=>S.T[k]&&!lib(k));S.pi.push(c);S.T[i]=null;antes.forEach(k=>{if(lib(k))S.T[k].t=1});S.ca++;S.pt+=S.ca*10+(i<3?250:0);if(i<3){sfx.good();toast('¡Cima! +250')}else sfx.note(400+Math.min(16,S.ca)*36,.12);A.buzz(10);fin();return true};
+  X=soli(el,{key:'sv_peaks',chips:chip('sc','Puntos',0)+chip('ca','Cadena',0)+chip('mz','Mazo',23)+chip('bs','Récord','–'),vale:v=>v.T&&v.pi,nueva:()=>{const d=mazo52(),st=d.slice(28),pi=[st.pop()];return{T:d.slice(0,28),st,pi,pt:0,ca:0}},can:l=>l[0]==='m'&&lib(+l.slice(2)),
+    tap:l=>{if(l==='k'){if(!X.s.st.length)return false;X.snap();X.s.pi.push(X.s.st.pop());X.s.ca=0;sfx.move();fin();return true}if(l==='q')return null;if(!echa(+l.slice(2))){sfx.bad();return false}return true},drop:(a,b)=>b==='q'&&echa(+a.slice(2)),
+    hint:()=>{const J=jug();if(J.length){const v=i=>{const r=X.s.T[i].r,n=(COV[i]?0:0)+X.s.T.filter((c,k)=>c&&k!==i&&lib(k)&&[1,12].includes(Math.abs(c.r-r))).length;return n*3+(i<9?2:0)};J.sort((a,b)=>v(b)-v(a));X.M.hint(['m,'+J[0],'q']);sfx.pop()}else{X.M.hint(['k']);toast('Roba del mazo')}},
+    draw:(S,W,H)=>{const cw=Math.min(W/8.1,(H-20)/5,64),sx=(W-cw)/9,ch=cw*1.4,yb=H-ch-2,dy=Math.min(ch*.8,(yb-18-ch)/3),y0=Math.max(0,(yb-18-ch-3*dy)/2);X.fe.style.setProperty('--cw',cw+'px');let h='';S.T.forEach((c,i)=>{if(!c)return;const f=lib(i);h+=cd(f?c:{u:false,k:c.s*13+c.r},f?'m,'+i:'',pos(px(i)*sx,y0+py(i)*dy,5+py(i)*10),{cls:f&&ok(c)&&!S.fin?'brilla':''})});
+      const mx=W/2-cw-8,n=Math.min(5,Math.ceil(S.st.length/5));for(let i=n;i>0;i--)h+=`<div class="cd dn" style="${pos(mx-i*4,yb,0)}"></div>`;h+=mzo(S.st.length,mx,yb,'k');S.pi.slice(-2).forEach((c,i,a)=>h+=cd(c,i===a.length-1?'q':'',pos(W/2+8,yb,2+i),{cls:i===a.length-1?'dest':''}));X.tb.innerHTML=h;
+      $(el,'#sc').textContent=fmt(S.pt);$(el,'#ca').textContent=S.ca;$(el,'#mz').textContent=S.st.length;const b=Math.max(store.get('peaksbest',0),S.fin?S.pt:0);$(el,'#bs').textContent=b?fmt(b):'–';$(el,'#st').textContent=S.fin?(S.T.some(Boolean)?'Fin de la partida':'¡Tres picos despejados!'):jug().length?(S.ca>2?`¡Cadena de ${S.ca}!`:'Echa una carta una más o una menos'):'Ninguna encaja: roba del mazo'}});
+  X.init();return X.stop}};
 
 /* ===== Cinquillo ===== */
 G.cinq={name:'Cinquillo',d:'Coloca tus cartas en escalera a partir de los cincos',p:'1',ac:'red',cat:'cartas',
-  help:'Se juega con la baraja española entre cuatro (tú y tres rivales de la máquina). Empieza quien tiene el cinco de oros. En tu turno coloca un cinco o una carta que siga la escalera de su palo hacia arriba (6, 7, sota, caballo, rey) o hacia abajo (4, 3, 2, as). Si no puedes, pasas. Gana quien se queda antes sin cartas.',
+  help:'Baraja española entre cuatro: tú y tres rivales. Empieza quien tiene el cinco de oros. En tu turno pones un cinco o una carta que siga la escalera de su palo hacia arriba (6, 7, sota, caballo, rey) o hacia abajo (4, 3, 2, as). Si no puedes, pasas. Gana quien se queda antes sin cartas.',
   rec:()=>{const n=store.get('cqwins',0);return n?n+' ganadas':''},
   mount(el){
-  const E=A.esp,ORD=[1,2,3,4,5,6,7,10,11,12],NM=['Tú','Ana','Leo','Sol'];let H,T,turn,done,busy,tmr;
-  el.innerHTML=head('',chip('wn','Ganadas',store.get('cqwins',0)))+`<div class="cq" id="cq"></div><div class="status" id="st" aria-live="polite"></div><div class="cqh" id="hd"></div><div class="bar"><button class="btn" id="ps">Pasar</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const can=c=>{const t=T[c.s];if(!t)return c.r===5;const i=ORD.indexOf(c.r);return i===ORD.indexOf(t.lo)-1||i===ORD.indexOf(t.hi)+1};
-  const play=(p,c)=>{H[p]=H[p].filter(x=>x!==c);const t=T[c.s];if(!t)T[c.s]={lo:5,hi:5};else if(ORD.indexOf(c.r)<ORD.indexOf(t.lo))t.lo=c.r;else t.hi=c.r};
-  const deal=()=>{clearTimeout(tmr);const d=E.deck40();H=[0,1,2,3].map(k=>d.slice(k*10,k*10+10).sort((a,b)=>a.s-b.s||ORD.indexOf(a.r)-ORD.indexOf(b.r)));T=[null,null,null,null];done=false;busy=false;
-    turn=H.findIndex(h=>h.some(c=>c.s===0&&c.r===5));const c5=H[turn].find(c=>c.s===0&&c.r===5);play(turn,c5);sfx.pop();draw(`${NM[turn]} ${turn?'abre':'abres'} con el cinco de oros`);next()};
-  const next=()=>{if(done)return;turn=(turn+1)%4;if(turn===0){draw(H[0].some(can)?'Te toca: toca una carta que brille':'No puedes colocar ninguna: pasa');return}busy=true;draw(`Juega ${NM[turn]}…`);
-    tmr=setTimeout(()=>{const opts=H[turn].filter(can);if(opts.length){/* prioriza cartas que abren paso a sus otras cartas */const c=opts.sort((a,b)=>H[turn].filter(x=>x.s===b.s).length-H[turn].filter(x=>x.s===a.s).length)[0];play(turn,c);sfx.move()}else sfx.tap();busy=false;
-      if(!H[turn].length){done=true;draw(`${A.gn(NM[turn])}`);sfx.lose();toast(`${A.gn(NM[turn])}`);return}draw();next()},700)};
-  const draw=m=>{$(el,'#cq').innerHTML=[0,1,2,3].map(s=>{const t=T[s];return `<div class="cqr">${ORD.map(r=>t&&ORD.indexOf(r)>=ORD.indexOf(t.lo)&&ORD.indexOf(r)<=ORD.indexOf(t.hi)?E.eCard({s,r},'','sm'):`<span class="ce slot sm" style="--pc:${E.PCOL[s]}"></span>`).join('')}</div>`}).join('')+
-      `<div class="cqp">${[1,2,3].map(k=>`<span class="${turn===k&&!done?'on':''}">${NM[k]} · ${H[k].length}</span>`).join('')}</div>`;
-    $(el,'#hd').innerHTML=H[0].map((c,i)=>E.eCard(c,`data-i="${i}"`,turn===0&&!done&&can(c)?'pl':'dim')).join('');
-    $(el,'#ps').disabled=done||turn!==0||busy||H[0].some(can);if(m)$(el,'#st').textContent=m};
-  $(el,'#hd').onclick=e=>{const x=e.target.closest('[data-i]');if(!x||done||turn!==0||busy)return;const c=H[0][+x.dataset.i];if(!can(c)){sfx.bad();return}play(0,c);sfx.pop();
-    if(!H[0].length){done=true;store.set('cqwins',store.get('cqwins',0)+1);$(el,'#wn').textContent=store.get('cqwins',0);draw('¡Has ganado!');win('¡Cinquillo ganado!');return}draw();next()};
-  $(el,'#ps').onclick=()=>{if(turn===0&&!H[0].some(can)){sfx.tap();next()}};$(el,'#nw').onclick=()=>{sfx.pop();deal()};
-  deal();return()=>clearTimeout(tmr)}};
+  const E=A.esp,ORD=[1,2,3,4,5,6,7,10,11,12],NM=['Tú','Ana','Leo','Sol'],o=r=>ORD.indexOf(r),id=c=>c.s*20+c.r;let H,T,turn,done,tmr=0,ps,ganador;
+  el.innerHTML=head('',`<span class="stat" id="vs"></span>`)+`<div class="felt tapete cqt" id="fe"><div class="cqm" id="cq"></div><div class="abn" id="hd"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="ps">Pasar</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
+  const fe=$(el,'#fe'),can=c=>{const t=T[c.s];return t?o(c.r)===t[0]-1||o(c.r)===t[1]+1:c.r===5},save=()=>store.set('cinq_s',done?null:{H,T,turn});
+  const paint=m=>{$(el,'#vs').innerHTML=vs(H.map((h,i)=>[NM[i],h.length]),turn+1,done);$(el,'#cq').innerHTML=[0,1,2,3].map(s=>`<div class="cqf">${ORD.map((r,i)=>{const t=T[s];return t&&i>=t[0]&&i<=t[1]?E.eCard({s,r}):`<span class="cqh2">${i===4?E.palo(s,18):''}</span>`}).join('')}</div>`).join('');
+    const me=turn===0&&!done;$(el,'#hd').style.setProperty('--n',H[0].length);$(el,'#hd').innerHTML=H[0].map((c,i)=>E.eCard(c,`data-i="${i}" role="button"`,me?(can(c)?'can':'no2'):'')).join('');const b=$(el,'#ps');b.disabled=!me||H[0].some(can);b.classList.toggle('act',!b.disabled);if(m!=null)$(el,'#st').textContent=m;save()},draw=m=>A.flip(fe,'.ce[data-k]',()=>paint(m),240);
+  const pon=(p,c,r0)=>{H[p]=H[p].filter(x=>x!==c);const t=T[c.s];if(!t)T[c.s]=[4,4];else if(o(c.r)<t[0])t[0]--;else t[1]++;ps=0;sfx.move();draw();if(p&&!A.calm()){const e=$(el,`#cq [data-k="${id(c)}"]`),f=$(el,'#vs').children[p];e&&f&&A.glide(e,f,300)}else if(r0){const e=$(el,`#cq [data-k="${id(c)}"]`);e&&A.glide(e,{getBoundingClientRect:()=>r0},240)}};
+  const deal=()=>{clearTimeout(tmr);const d=E.deck40();H=[0,1,2,3].map(k=>d.slice(k*10,k*10+10).sort((a,b)=>a.s-b.s||o(a.r)-o(b.r)));T=[null,null,null,null];done=false;ps=0;turn=H.findIndex(h=>h.some(c=>c.s===0&&c.r===5));const c5=H[turn].find(c=>c.s===0&&c.r===5);paint('');pon(turn,c5);$(el,'#st').textContent=`${turn?NM[turn]+' abre':'Abres'} con el cinco de oros`;tmr=setTimeout(next,1100)};
+  const fin=()=>{done=true;if(!turn)store.set('cqwins',store.get('cqwins',0)+1);paint(turn?`${A.gn(NM[turn])}. Te quedaban ${H[0].length}`:'¡Te has quedado sin cartas!');settle('cpu',turn?2:1,{win:'¡Cinquillo ganado!'})};
+  /* cada rival suelta primero lo que le abre camino y retiene lo que solo ayuda a los demás */
+  const vale=(h,c)=>{const i=o(c.r),up=i>=4,dn=i<=4,cad=d=>{let n=0;for(let k=i+d;k>=0&&k<10;k+=d){if(h.some(x=>x.s===c.s&&o(x.r)===k))n++}return n},tn=d=>h.some(x=>x.s===c.s&&o(x.r)===i+d);let v=Math.random();if(i===0||i===9)return v+5;for(const d of i===4?[1,-1]:[up?1:-1]){const n=cad(d);v+=n*2.2+(tn(d)?2:n?0:-2.5)}return v};
+  const next=()=>{if(done)return;if(!H[turn].length)return fin();turn=(turn+1)%4;if(!turn){draw(H[0].some(can)?'Te toca: pon una carta':'No puedes poner ninguna: pasa');return}draw(`Juega ${NM[turn]}…`);tmr=setTimeout(()=>{const L=H[turn].filter(can);if(L.length){L.sort((a,b)=>vale(H[turn],b)-vale(H[turn],a));pon(turn,L[0]);if(!H[turn].length){tmr=setTimeout(fin,350);return}tmr=setTimeout(next,480)}else{sfx.tick();$(el,'#st').textContent=`${NM[turn]} pasa`;tmr=setTimeout(next,520)}},560)};
+  const mia=(i,r0)=>{const c=H[0][i];if(done||turn||!c)return false;if(!can(c)){const e=$(el,`#hd [data-i="${i}"]`);e&&nope(e);sfx.bad();return false}pon(0,c,r0);A.buzz(12);if(!H[0].length)tmr=setTimeout(fin,300);else tmr=setTimeout(next,380);turn=0;return true};
+  $(el,'#hd').addEventListener('click',e=>{const x=e.target.closest('[data-i]');if(x)mia(+x.dataset.i)});const off=A.drag(fe,{sel:'#hd .ce',grab:e=>!done&&!turn?[e]:null,drop:(e,t)=>!!t.closest('#cq')&&mia(+e.dataset.i,e.getBoundingClientRect())});
+  $(el,'#ps').onclick=()=>{if(!done&&!turn&&!H[0].some(can)){sfx.tap();next()}};$(el,'#nw').onclick=()=>{sfx.move();deal()};
+  const v=store.get('cinq_s',null);if(v&&v.H&&v.T){H=v.H;T=v.T;turn=v.turn;done=false;if(turn){turn=(turn+3)%4;paint('');tmr=setTimeout(next,700)}else paint(H[0].some(can)?'Sigue la partida: te toca':'No puedes poner ninguna: pasa')}else deal();return()=>{clearTimeout(tmr);off()}}};
 
 /* ===== Ocho locos ===== */
 G.eights={name:'Ocho locos',d:'Empareja palo o número y usa los ochos para cambiar de palo',p:'1',ac:'lilac',cat:'cartas',
-  help:'Echa una carta del mismo palo o del mismo número que la de la mesa. Los ochos valen siempre y te dejan elegir el palo. Si no puedes jugar, roba: si la robada vale, puedes echarla. Gana quien se quede antes sin cartas.',
+  help:'Echa una carta del mismo palo o del mismo número que la de la mesa. Los ochos valen siempre y te dejan elegir el palo. Si no puedes o no quieres, roba: si la robada te sirve, puedes echarla. Gana quien se quede antes sin cartas.',
   rec:()=>{const n=store.get('eightwins',0);return n?n+' ganadas':''},
   mount(el){
-  let nOpp=+store.get('eightn','1'),H,stock,pile,suit,turn,done,tmr,drew,choose=false;const NM=['Tú','Ana','Leo','Sol'];
-  el.innerHTML=head('',chip('wn','Ganadas',store.get('eightwins',0)))+seg('n',[['1','1 rival'],['2','2 rivales'],['3','3 rivales']],String(nOpp))+`<div class="e8" id="tb"></div><div class="status" id="st" aria-live="polite"></div><div class="cqh" id="hd"></div><div class="e8s" id="sw" hidden></div><div class="bar"><button class="btn" id="dr">Robar</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
-  const top=()=>pile[pile.length-1];
-  const can=c=>c.r===8||c.s===suit||c.r===top().r;
-  const drawCard=()=>{if(!stock.length){const t=pile.pop();stock=shuf(pile);pile=[t]}return stock.pop()};
-  const deal=()=>{clearTimeout(tmr);const d=deck52();H=Array.from({length:nOpp+1},(_,k)=>d.splice(0,nOpp>1?5:7));stock=d;let t;do{t=stock.pop();if(t.r===8){stock.unshift(t);t=null}}while(!t);pile=[t];suit=t.s;turn=0;done=false;drew=false;choose=false;$(el,'#sw').hidden=true;draw('Te toca');};
-  const sortH=()=>H[0].sort((a,b)=>a.s-b.s||a.r-b.r);
-  const draw=m=>{sortH();$(el,'#tb').innerHTML=`<div class="e8o">${H.slice(1).map((h,k)=>`<span class="${turn===k+1&&!done?'on':''}">${NM[k+1]}<b>${h.length}</b></span>`).join('')}</div><div class="e8c"><span class="naipe dn stk"><small>${stock.length}</small></span>${fc(top())}<span class="e8suit ${suit===1||suit===2?'r':''}">${SU[suit]}</span></div>`;
-    $(el,'#hd').innerHTML=H[0].map((c,i)=>fc(c,`data-i="${i}"`,turn===0&&!done&&!choose&&can(c)?'pl':'dim')).join('');$(el,'#dr').disabled=done||turn!==0||choose;$(el,'#dr').textContent=drew?'Pasar':'Robar';if(m)$(el,'#st').textContent=m};
-  const endTurn=()=>{if(!H[turn].length){done=true;if(turn===0){store.set('eightwins',store.get('eightwins',0)+1);$(el,'#wn').textContent=store.get('eightwins',0);draw('¡Has ganado!');win('¡Ocho locos ganado!')}else{draw(`${A.gn(NM[turn])}`);sfx.lose()}return}
-    turn=(turn+1)%H.length;drew=false;if(turn===0){draw('Te toca');return}draw(`Juega ${NM[turn]}…`);tmr=setTimeout(cpu,800)};
-  const cpu=()=>{const h=H[turn];let opts=h.filter(can);if(!opts.length){const c=drawCard();h.push(c);sfx.move();if(!can(c)){draw(`${A.vb(NM[turn],'roba y pasa','robas y pasas')}`);endTurn();return}opts=[c]}
-    const non8=opts.filter(c=>c.r!==8);const c=(non8.length?non8:opts).sort((a,b)=>h.filter(x=>x.s===b.s).length-h.filter(x=>x.s===a.s).length)[0];
-    h.splice(h.indexOf(c),1);pile.push(c);if(c.r===8){const cnt=[0,1,2,3].map(s=>h.filter(x=>x.s===s).length);suit=cnt.indexOf(Math.max(...cnt));toast(`${A.vb(NM[turn],'cambia','cambias')} a ${['picas','corazones','diamantes','tréboles'][suit]}`)}else suit=c.s;sfx.pop();endTurn()};
-  $(el,'#hd').onclick=e=>{const x=e.target.closest('[data-i]');if(!x||done||turn!==0||choose)return;const c=H[0][+x.dataset.i];if(!can(c)){sfx.bad();return}H[0].splice(+x.dataset.i,1);pile.push(c);sfx.pop();
-    if(c.r===8&&H[0].length){choose=true;$(el,'#sw').hidden=false;$(el,'#sw').innerHTML='<span>Elige palo</span>'+[0,1,2,3].map(s=>`<button data-s="${s}" class="${s===1||s===2?'r':''}">${SU[s]}</button>`).join('');draw('Elige el palo');return}suit=c.s;endTurn()};
-  $(el,'#sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;suit=+b.dataset.s;choose=false;$(el,'#sw').hidden=true;sfx.tap();endTurn()};
-  $(el,'#dr').onclick=()=>{if(done||turn!==0)return;if(drew){endTurn();return}H[0].push(drawCard());drew=true;sfx.move();draw(H[0].some(can)?'Puedes jugar o pasar':'No te vale: pasa')};
-  $(el,'#nw').onclick=()=>{sfx.pop();deal()};$(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;nOpp=+x.dataset.v;store.set('eightn',x.dataset.v);segOn(el,'n',x.dataset.v);deal()};
-  deal();return()=>clearTimeout(tmr)}};
+  let nO=+store.get('eightn','1'),H,mz,pi,pa,turn,done,tmr=0,rob,eli=false;const NM=['Tú','Ana','Leo','Sol'],PL=(s,c='')=>`<i class="plo${s===1||s===2?' r':''} ${c}">${SU[s]}</i>`;
+  el.innerHTML=seg('n',[['1','1 rival'],['2','2 rivales'],['3','3 rivales']],String(nO))+head('',`<span class="stat" id="vs"></span>`)+`<div class="felt tapete o8t" id="fe"><div class="o8r" id="rv"></div><div class="o8m" id="tb"></div><div class="abn fr" id="hd"></div><div class="o8p" id="sw" hidden></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="dr">Robar</button><button class="btn pri" id="nw">Nueva partida</button></div>`;
+  const fe=$(el,'#fe'),top=()=>pi[pi.length-1],can=c=>c.r===8||c.s===pa||c.r===top().r,saca=()=>{if(!mz.length){const t=pi.pop();mz=shuf(pi);pi=[t]}return mz.pop()},save=()=>store.set('eight_s',done?null:{nO,H,mz,pi,pa,turn,rob});
+  const paint=m=>{H[0].sort((a,b)=>(a.r===8)-(b.r===8)||a.s-b.s||a.r-b.r);const me=!turn&&!done&&!eli;$(el,'#vs').innerHTML=vs(H.map((h,i)=>[NM[i],h.length]),turn+1,done);$(el,'#rv').innerHTML=H.slice(1).map((h,i)=>`<div class="o8h${turn===i+1&&!done?' on':''}" style="--n:${h.length}">${h.map(c=>done?cd(c):cd({u:false,k:c.s*13+c.r})).join('')}</div>`).join('');
+    $(el,'#tb').innerHTML=`<div class="o8z"><div class="cd dn" style="top:4px;left:4px"></div>${mz.length?`<div class="cd dn mzo" data-r="1"><b class="ctn">${mz.length}</b></div>`:''}</div><div class="o8z">${pi.slice(-2).map(c=>cd(c)).join('')}</div><div class="o8s"><small>Palo</small>${PL(pa,'g')}</div>`;$(el,'#hd').style.setProperty('--n',H[0].length);$(el,'#hd').innerHTML=H[0].map((c,i)=>cd(c,'','',{cls:me?(can(c)?'can':'no2'):''}).replace('class="cd','data-i="'+i+'" class="cd')).join('');
+    $(el,'#sw').hidden=!eli;const b=$(el,'#dr');b.disabled=!me;b.textContent=rob?'Pasar':'Robar';b.classList.toggle('act',me&&!H[0].some(can));if(m!=null)$(el,'#st').textContent=m;save()},draw=m=>A.flip(fe,'.cd[data-k]',()=>paint(m),240);
+  const deal=()=>{clearTimeout(tmr);const d=mazo52();H=Array.from({length:nO+1},()=>d.splice(0,nO>1?5:7));mz=d;let t;do{t=mz.pop();if(t.r===8)mz.unshift(t)}while(t.r===8);pi=[t];pa=t.s;turn=0;done=false;rob=false;eli=false;sfx.move();paint('Te toca')};
+  const sig=()=>{if(!H[turn].length){done=true;if(!turn)store.set('eightwins',store.get('eightwins',0)+1);draw(turn?`${A.gn(NM[turn])}. Te quedaban ${H[0].length}`:'¡Te has quedado sin cartas!');settle('cpu',turn?2:1,{win:'¡Ocho locos ganado!'});return}turn=(turn+1)%H.length;rob=false;if(!turn){draw(H[0].some(can)?'Te toca':'No tienes ninguna que valga: roba');return}draw(`Juega ${NM[turn]}…`);tmr=setTimeout(cpu,760)};
+  /* guarda los ochos y las cartas de su palo más largo; si alguien está a punto de salir, cambia de palo */
+  const cpu=()=>{const h=H[turn];let L=h.filter(can);if(!L.length&&!rob){h.push(saca());rob=true;sfx.tap();draw(`${NM[turn]} roba`);tmr=setTimeout(cpu,620);return}if(!L.length){$(el,'#st').textContent=`${NM[turn]} pasa`;tmr=setTimeout(sig,520);return}const n=s=>h.filter(x=>x.s===s&&x.r!==8).length,ap=H.some((x,i)=>i!==turn&&x.length<=2),v=c=>c.r===8?(ap?6:-6)+(h.length===1?20:0):n(c.s)*2+(ap&&c.s!==pa?4:0)+Math.random();L.sort((a,b)=>v(b)-v(a));const c=L[0];h.splice(h.indexOf(c),1);pi.push(c);sfx.move();
+    if(c.r===8){const N=[0,1,2,3].map(n);pa=N.indexOf(Math.max(...N));draw(h.length?`${NM[turn]} cambia a ${SN[pa]}`:'');tmr=setTimeout(sig,h.length?1050:350)}else{pa=c.s;draw();tmr=setTimeout(sig,380)}};
+  const mia=i=>{const c=H[0][i];if(done||turn||eli||!c)return false;if(!can(c)){const e=$(el,`#hd [data-i="${i}"]`);e&&nope(e);sfx.bad();$(el,'#st').textContent=`Tiene que ser de ${SN[pa]}, un ${RK[top().r]} o un 8`;return false}H[0].splice(i,1);pi.push(c);sfx.move();A.buzz(12);if(c.r===8&&H[0].length){eli=true;draw('Elige el palo');return true}pa=c.s;draw('');tmr=setTimeout(sig,340);turn=0;return true};
+  $(el,'#sw').innerHTML='<span>Elige palo</span>'+[0,1,2,3].map(s=>`<button data-s="${s}" aria-label="${SN[s]}">${PL(s)}</button>`).join('');$(el,'#sw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!eli)return;pa=+b.dataset.s;eli=false;sfx.pop();draw('');tmr=setTimeout(sig,300)});
+  $(el,'#hd').addEventListener('click',e=>{const x=e.target.closest('[data-i]');if(x)mia(+x.dataset.i)});const off=A.drag(fe,{sel:'#hd .cd',grab:e=>!done&&!turn&&!eli?[e]:null,drop:(e,t)=>!!t.closest('#tb')&&mia(+e.dataset.i)});
+  const robo=()=>{if(done||turn||eli)return;if(rob){sfx.tap();sig();return}const c=saca();if(!c){sig();return}H[0].push(c);rob=true;sfx.tap();const r=$(el,'#tb .mzo');draw(can(c)?'La robada te sirve':H[0].some(can)?'Puedes jugar o pasar':'No te vale: pasa');const e=$(el,`#hd [data-k="${c.s*13+c.r}"]`);e&&r&&A.glide(e,$(el,'#tb .o8z'),260);if(!H[0].some(can)){tmr=setTimeout(sig,1100);turn=0;$(el,'#dr').disabled=true}};$(el,'#dr').onclick=robo;$(el,'#tb').addEventListener('click',e=>{if(e.target.closest('.mzo'))robo()});
+  $(el,'#nw').onclick=deal;$(el,'[data-seg=n]').onclick=e=>{const x=e.target.closest('button');if(!x)return;nO=+x.dataset.v;store.set('eightn',x.dataset.v);segOn(el,'n',x.dataset.v);deal()};
+  const v=store.get('eight_s',null);if(v&&v.H&&v.nO===nO&&v.pi){({H,mz,pi,pa,turn,rob}=v);done=false;if(turn){paint('');tmr=setTimeout(cpu,800)}else paint('Sigue la partida: te toca')}else deal();return()=>{clearTimeout(tmr);off()}}};
 
 /* ===== Mayor o menor ===== */
 G.hilo={name:'Mayor o menor',d:'¿La siguiente carta será más alta o más baja?',p:'1',ac:'sun',cat:'cartas',
-  help:'Adivina si la siguiente carta será mayor o menor que la que ves (el as es la más baja y la K la más alta). Si sale igual, no cuenta ni a favor ni en contra. Un fallo termina la racha.',
+  help:'Adivina si la siguiente carta será mayor o menor que la que ves: el As es la más baja y el Rey, la más alta. Si sale igual, no cuenta. Las cartas que ya han salido no se repiten hasta que se acaba el mazo, así que fíjate en ellas. Un fallo termina la racha.',
   rec:()=>{const b=store.get('hilobest',0);return b?'Mejor racha '+b:''},
   mount(el){
-  let d,cur,streak,over;
-  el.innerHTML=head('',chip('rc','Racha',0)+chip('bs','Mejor',store.get('hilobest',0)))+`<div class="hilo" id="hl"></div><div class="status" id="st" aria-live="polite"></div><div class="bar hlb"><button class="btn" id="lo">Menor ↓</button><button class="btn pri" id="hi">Mayor ↑</button></div>`;
-  const start=()=>{d=deck52();cur=d.pop();streak=0;over=false;draw('¿Mayor o menor?')};
-  const odds=()=>{const hi=d.filter(c=>c.r>cur.r).length,lo=d.filter(c=>c.r<cur.r).length,n=d.length||1;return[Math.round(lo/n*100),Math.round(hi/n*100)]};
-  const draw=(m,nx)=>{const[o1,o2]=odds();$(el,'#hl').innerHTML=`<div class="hlc">${fc(cur,'','big')}${nx?fc(nx,'','big in'):'<span class="naipe dn big"></span>'}</div><div class="hlo"><span>Menor: ${o1}%</span><span>Quedan ${d.length}</span><span>Mayor: ${o2}%</span></div>`;
-    $(el,'#rc').textContent=streak;$(el,'#st').textContent=m;$(el,'#lo').textContent=over?'Otra vez':'Menor ↓';$(el,'#hi').hidden=over};
-  const guess=up=>{if(over){start();return}if(!d.length){d=deck52()}const nx=d.pop();const r=nx.r===cur.r?0:(nx.r>cur.r)===up?1:-1;
-    if(r>0){streak++;sfx.good();if(streak>store.get('hilobest',0)){store.set('hilobest',streak);$(el,'#bs').textContent=streak;if(streak%5===0)win('¡Racha de '+streak+'!')}}else if(r<0){over=true;sfx.lose()}else sfx.tap();
-    draw(r>0?'¡Bien!':r<0?`Fallo. Racha final: ${streak}`:'Igual: no cuenta',nx);setTimeout(()=>{if(!over){cur=nx;draw('¿Mayor o menor?')}},700)};
-  $(el,'#lo').onclick=()=>guess(false);$(el,'#hi').onclick=()=>guess(true);start()}};
+  let d,cur,rc,over,sal,busy=false,T=0,p0;
+  el.innerHTML=head('',chip('rc','Racha',0)+chip('mz','Mazo',51)+chip('bs','Mejor','–'))+`<div class="felt tapete"><div class="hlh" id="hh"></div><div class="hl2" id="hl"></div></div><div class="status" id="st" aria-live="polite"></div><div class="bar hlq"><button class="btn" id="lo">${I.down}<span>Menor</span></button><button class="btn" id="hi">${I.up}<span>Mayor</span></button></div>`;
+  const paint=(m,nx)=>{$(el,'#hh').innerHTML=sal.slice(-9).map(c=>cd(c,'','',{k:null})).join('');$(el,'#hl').innerHTML=cd(cur,'','',{k:'a'})+(nx?cd(Object.assign(nx,{t:1}),'','',{k:'b'}):'<div class="cd dn"></div>');$(el,'#rc').textContent=rc;$(el,'#mz').textContent=d.length;$(el,'#bs').textContent=store.get('hilobest',0)||'–';if(m!=null)$(el,'#st').textContent=m;$(el,'#lo').hidden=over;$(el,'#hi').innerHTML=over?'<span>Otra vez</span>':I.up+'<span>Mayor</span>';$(el,'#hi').classList.toggle('pri',over)};
+  const start=()=>{clearTimeout(T);d=mazo52();cur=d.pop();rc=0;over=false;busy=false;sal=[];p0=store.get('hilobest',0);paint('¿La siguiente será mayor o menor?')};
+  const dice=up=>{if(busy)return;if(over){sfx.move();start();return}if(!d.length){d=mazo52().filter(c=>c.s!==cur.s||c.r!==cur.r);sal=[];toast('Mazo nuevo')}busy=true;const nx=d.pop(),r=nx.r===cur.r?0:(nx.r>cur.r)===up?1:-1;if(r>0){rc++;sfx.note(420+Math.min(16,rc)*36,.16);A.buzz(12);if(rc>store.get('hilobest',0))store.set('hilobest',rc);if(rc%5===0){sfx.good();A.confetti(50)}}else if(r<0){over=true;busy=false;A.finish(rc,{key:'hilobest',prev:p0,unit:['seguida','seguidas']})}else sfx.tick();
+    paint(r>0?(rc%5===0?`¡${rc} seguidas!`:'¡Bien!'):r<0?`Era ${nx.r>cur.r?'mayor':'menor'}. Racha de ${rc}`:'Igual: no cuenta',nx);if(!over)T=setTimeout(()=>{sal.push(cur);A.flip($(el,'#hl'),'.cd[data-k=b]',()=>{cur=nx;paint(null)},10);const e=$(el,'#hl').firstChild;if(!A.calm())e.animate([{transform:'translateX(112%)'},{transform:'none'}],{duration:210,easing:'cubic-bezier(.25,.8,.3,1)'});$(el,'#st').textContent='¿Y la siguiente?';busy=false},680)};
+  $(el,'#lo').onclick=()=>dice(false);$(el,'#hi').onclick=()=>dice(true);A.keyH=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(!e.repeat)dice(e.key==='ArrowUp')}};start();return()=>clearTimeout(T)}};
 
 /* ===== Vídeo póquer ===== */
 G.vpoker={name:'Vídeo póquer',d:'Jotas o mejores: guarda, cambia y cobra',p:'1',ac:'red',cat:'cartas',
-  help:'Apuesta de 1 a 5 fichas y reparte. Toca las cartas que quieras guardar y pulsa «Cambiar» para sustituir el resto. Se cobra a partir de una pareja de jotas. La tabla muestra los premios para tu apuesta. Las fichas son de mentira y se recargan si te quedas sin ellas.',
+  help:'Elige cuántas fichas apuestas y reparte. Toca las cartas que quieras guardar y pulsa «Cambiar» para sustituir el resto. Se cobra a partir de una pareja de jotas; la tabla muestra lo que paga cada jugada con tu apuesta. Las fichas son de mentira y se recargan si te quedas sin ellas.',
   rec:()=>{const b=store.get('vpbest',100);return 'Máximo '+fmt(b)+' fichas'},
   mount(el){
-  const PAY=[['Escalera real',250],['Escalera de color',50],['Póquer',25],['Full',9],['Color',6],['Escalera',4],['Trío',3],['Dobles parejas',2],['Jotas o mejores',1]];
-  let cr=store.get('vpcr',100),bet=1,hand=[],hold=[],stage='bet',d;
-  el.innerHTML=head('',chip('cr','Fichas',cr)+chip('bt','Apuesta',1))+`<div class="vpt" id="pt"></div><div class="vph" id="hd"></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="bb">Apuesta +1</button><button class="btn pri" id="go">Repartir</button></div>`;
-  const rank=h=>{const rs=h.map(c=>c.r).sort((a,b)=>a-b),cnt={};rs.forEach(r=>cnt[r]=(cnt[r]||0)+1);const v=Object.values(cnt).sort((a,b)=>b-a),fl=h.every(c=>c.s===h[0].s);
-    const st=(v.length===5&&rs[4]-rs[0]===4)||rs.join()==='1,10,11,12,13';const royal=rs.join()==='1,10,11,12,13';
-    if(st&&fl)return royal?0:1;if(v[0]===4)return 2;if(v[0]===3&&v[1]===2)return 3;if(fl)return 4;if(st)return 5;if(v[0]===3)return 6;if(v[0]===2&&v[1]===2)return 7;
-    if(v[0]===2){const p=+Object.keys(cnt).find(k=>cnt[k]===2);if(p>=11||p===1)return 8}return -1};
-  const draw=(m,hi)=>{$(el,'#pt').innerHTML=PAY.map(([n,p],i)=>`<div class="${i===hi?'on':''}"><span>${n}</span><b>${fmt(p*bet*(i===0&&bet===5?3.2:1))}</b></div>`).join('');
-    $(el,'#hd').innerHTML=(hand.length?hand:Array(5).fill({u:false})).map((c,i)=>`<div class="vpc${hold[i]?' hd':''}" data-i="${i}">${fc(c)}<small>${hold[i]?'Guardada':''}</small></div>`).join('');
-    $(el,'#cr').textContent=fmt(cr);$(el,'#bt').textContent=bet;$(el,'#go').textContent=stage==='hold'?'Cambiar':'Repartir';$(el,'#bb').disabled=stage==='hold';$(el,'#st').textContent=m||''};
-  $(el,'#bb').onclick=()=>{bet=bet%5+1;sfx.tap();draw(stage==='bet'?'Elige apuesta y reparte':'')};
-  $(el,'#hd').onclick=e=>{const x=e.target.closest('[data-i]');if(!x||stage!=='hold')return;const i=+x.dataset.i;hold[i]=!hold[i];sfx.tap();draw('Toca las cartas que quieres guardar')};
-  $(el,'#go').onclick=()=>{if(stage!=='hold'){if(cr<bet){cr=100;toast('Fichas recargadas: 100')}cr-=bet;d=deck52();hand=d.splice(0,5);hold=[false,false,false,false,false];stage='hold';sfx.move();const r=rank(hand);draw(r>=0?'Ya tienes: '+PAY[r][0]:'Toca las cartas que quieres guardar',r);store.set('vpcr',cr);return}
-    hand=hand.map((c,i)=>hold[i]?c:d.pop());stage='bet';const r=rank(hand);let won=0;if(r>=0){won=Math.round(PAY[r][1]*bet*(r===0&&bet===5?3.2:1));cr+=won}store.set('vpcr',cr);if(cr>store.get('vpbest',100))store.set('vpbest',cr);
-    hold=[];draw(r>=0?`${PAY[r][0]}: ganas ${fmt(won)}`:'Sin premio',r);r>=0&&r<=3?win(`¡${PAY[r][0]}!`):r>=0?sfx.good():sfx.tap()};
-  draw('Elige apuesta y reparte')}};
+  const PAY=[['Escalera real',250],['Escalera de color',50],['Póquer',25],['Full',9],['Color',6],['Escalera',4],['Trío',3],['Dobles parejas',2],['Jotas o mejores',1]];let cr=store.get('vpcr',100),ap=store.get('vpap',1),h=[],hold=[],fase='bet',d,cam=[],T=0;const pg=(i)=>PAY[i][1]*ap*(i===0&&ap===5?3.2:1);
+  el.innerHTML=head('',chip('cr','Fichas',cr)+chip('bt','Apuesta',1)+chip('mx','Máximo',0))+`<div class="vpt2" id="pt"></div><div class="felt tapete vpf"><div class="vp5" id="hd"></div></div><div class="status" id="st" aria-live="polite"></div><div id="ctl"></div>`;
+  const rk=h=>{const r=h.map(c=>c.r).sort((a,b)=>a-b),n={};r.forEach(x=>n[x]=(n[x]||0)+1);const v=Object.values(n).sort((a,b)=>b-a),fl=h.every(c=>c.s===h[0].s),re=r.join()==='1,10,11,12,13',st=v.length===5&&r[4]-r[0]===4||re;if(st&&fl)return re?0:1;if(v[0]===4)return 2;if(v[0]===3&&v[1]===2)return 3;if(fl)return 4;if(st)return 5;if(v[0]===3)return 6;if(v[0]===2&&v[1]===2)return 7;if(v[0]===2){const p=+Object.keys(n).find(k=>n[k]===2);if(p>10||p===1)return 8}return-1};
+  /* qué cartas forman la jugada, para señalarlas */
+  const forman=(h,r)=>{if(r<0)return[];if([0,1,3,4,5].includes(r))return[0,1,2,3,4];const n={};h.forEach(c=>n[c.r]=(n[c.r]||0)+1);return h.map((c,i)=>n[c.r]>1&&(r!==8||c.r>10||c.r===1)?i:-1).filter(i=>i>=0)};
+  const draw=(m,hi=-1,mark=[])=>{$(el,'#pt').innerHTML=PAY.map(([n],i)=>`<div class="${i===hi?'on':''}"><span>${n}</span><b>${fmt(Math.round(pg(i)))}</b></div>`).join('');$(el,'#hd').innerHTML=(h.length?h:Array(5).fill({u:false})).map((c,i)=>`<button class="vpq${hold[i]?' gua':''}${mark.includes(i)?' pre':''}" data-i="${i}" aria-pressed="${!!hold[i]}">${cd(Object.assign({},c,cam.includes(i)?{t:1}:{}),'','--d:'+i,{k:null})}<small>${hold[i]?'Guardada':''}</small></button>`).join('');cam=[];
+    $(el,'#cr').textContent=fmt(cr);$(el,'#bt').textContent=ap;$(el,'#mx').textContent=fmt(store.get('vpbest',100));$(el,'#st').textContent=m;$(el,'#ctl').innerHTML=fase==='hold'?`<div class="bar"><button class="btn pri" id="go">${hold.every(Boolean)?'Me las quedo':'Cambiar '+(hold.filter(Boolean).length?5-hold.filter(Boolean).length:'todas')}</button></div>`:`<div class="fichas" id="bets">${[1,2,3,4,5].map(v=>A.ficha(v,v===ap)).join('')}</div><div class="bar"><button class="btn pri" id="go">Repartir</button></div>`};
+  $(el,'#hd').addEventListener('click',e=>{const x=e.target.closest('[data-i]');if(!x||fase!=='hold')return;const i=+x.dataset.i;hold[i]=!hold[i];sfx.tap();A.buzz(8);draw('Toca las que quieras guardar')});
+  $(el,'#ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){ap=+b.dataset.v;store.set('vpap',ap);sfx.tap();draw('Elige apuesta y reparte');return}if(b.id!=='go')return;if(fase!=='hold'){if(cr<ap){cr=100;toast('Fichas recargadas: 100')}cr-=ap;store.set('vpcr',cr);d=mazo52();h=d.splice(0,5);hold=Array(5).fill(false);cam=[0,1,2,3,4];fase='hold';sfx.move();const r=rk(h),f=forman(h,r);f.forEach(i=>hold[i]=true);draw(r>=0?`Ya tienes ${PAY[r][0].toLowerCase()}`:'Toca las que quieras guardar',r);return}
+    cam=hold.map((x,i)=>x?-1:i).filter(i=>i>=0);h=h.map((c,i)=>hold[i]?c:d.pop());fase='bet';hold=[];const r=rk(h),g=r>=0?Math.round(pg(r)):0;cr+=g;store.set('vpcr',cr);if(cr>store.get('vpbest',100)){store.set('vpbest',cr)}sfx.move();draw(r>=0?`${PAY[r][0]}: ganas ${fmt(g)}`:'Sin premio',r,forman(h,r));clearTimeout(T);if(r>=0)T=setTimeout(()=>{if(r<=3)win(`¡${PAY[r][0]}!`);else{sfx.good();A.emit('win','go')}},cam.length?0:0)});
+  draw('Elige apuesta y reparte');return()=>clearTimeout(T)}};
 
 /* ===== Diez mil ===== */
 G.farkle={name:'Diez mil',d:'Tira seis dados, arriesga y llega a 10.000',p:'1–2',ac:'jade',cat:'cartas',
-  help:'Tira los dados y aparta los que puntúan: cada 1 vale 100 y cada 5 vale 50; tres iguales valen el número por 100 (tres unos, 1000) y cada dado igual de más duplica; la escalera del 1 al 6 vale 1500 y tres parejas, 750. Después puedes plantarte y sumar, o volver a tirar los que quedan. Si una tirada no puntúa, pierdes lo acumulado en ese turno. Si todos los dados puntúan, vuelves a tirar los seis. Gana quien llegue antes a 10.000.',
+  help:'Tira y aparta los dados que puntúan: cada 1 vale 100 y cada 5, 50. Tres iguales valen su número por 100 (tres unos, 1.000) y cada igual de más dobla. Escalera del 1 al 6, 1.500; tres parejas, 750. Después te plantas y sumas, o vuelves a tirar los que quedan. Si una tirada no puntúa, pierdes lo del turno. Si apartas los seis, los tiras todos otra vez. Gana quien llegue antes a 10.000.',
   rec:()=>{const n=store.get('fkwins',0);return n?n+' ganadas':''},
   mount(el){
-  let mode=store.get('fkmode','cpu'),sc,turn,dice,held,locked,acc,rolled,done,tmr;const PIP=['','⚀','⚁','⚂','⚃','⚄','⚅'];
-  el.innerHTML=head('',`<span id="fch"></span>`)+seg('mode',MODE,mode)+`<div class="fk" id="fk"></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="bk">Plantarse</button><button class="btn pri" id="rl">Tirar</button></div>`;
-  const nm=p=>mode==='cpu'?(p?'La máquina':'Tú'):A.P(p+1);
-  const score=vals=>{if(!vals.length)return 0;const c=[0,0,0,0,0,0,0];vals.forEach(v=>c[v]++);if(vals.length===6&&c.slice(1).every(x=>x===1))return 1500;if(vals.length===6&&c.filter(x=>x===2).length===3)return 750;
-    let s=0;for(let f=1;f<=6;f++){let n=c[f];if(n>=3){s+=(f===1?1000:f*100)*2**(n-3);n=0}if(f===1)s+=n*100;else if(f===5)s+=n*50;else if(n)return -1}return s};
-  const anyScore=vals=>{const c=[0,0,0,0,0,0,0];vals.forEach(v=>c[v]++);return c[1]||c[5]||c.some(x=>x>=3)||(vals.length===6&&(c.slice(1).every(x=>x===1)||c.filter(x=>x===2).length===3))};
-  const newGame=()=>{clearTimeout(tmr);sc=[0,0];turn=0;done=false;startTurn()};
-  const startTurn=()=>{dice=[0,0,0,0,0,0];held=[false,false,false,false,false,false];locked=[false,false,false,false,false,false];acc=0;rolled=false;draw(`${A.tt(nm(turn))}: tira los dados`);if(mode==='cpu'&&turn===1)tmr=setTimeout(cpu,700)};
-  const selVal=()=>score(dice.filter((v,i)=>held[i]&&!locked[i]));
-  const roll=()=>{const sv=selVal();if(rolled&&(sv<=0)){sfx.bad();toast('Aparta al menos un dado que puntúe');return false}
-    if(rolled){acc+=sv;dice.forEach((_,i)=>{if(held[i])locked[i]=true})}if(locked.every(Boolean)){locked=locked.map(()=>false);held=held.map(()=>false);toast('¡Todos puntúan! Tiras los seis')}
-    dice=dice.map((v,i)=>locked[i]?v:1+Math.random()*6|0);held=held.map((h,i)=>locked[i]);rolled=true;sfx.move();
-    const free=dice.filter((v,i)=>!locked[i]);if(!anyScore(free)){draw(`¡Nada! ${A.vb(nm(turn),'pierde','pierdes')} ${acc} puntos`);sfx.bad();acc=0;rolled=false;tmr=setTimeout(pass,1400);return true}draw('Aparta los dados que puntúan');return true};
-  const bank=()=>{const sv=selVal();if(!rolled||sv<=0){sfx.bad();toast(sv<0?'Esa selección no puntúa':'Aparta al menos un dado que puntúe');return}const tot=acc+(sv>0?sv:0);if(!tot)return;sc[turn]+=tot;sfx.good();
-    if(sc[turn]>=10000){done=true;draw(`¡${A.vb(nm(turn),'llega','llegas')} a ${fmt(sc[turn])}!`);if(mode==='cpu'&&turn===1){sfx.lose();toast('Gana la máquina')}else{if(mode==='cpu')store.set('fkwins',store.get('fkwins',0)+1);else A.duel(turn+1);win(`¡${A.gn(nm(turn))}!`)}return}
-    draw(`${nm(turn)} suma ${fmt(tot)}`);tmr=setTimeout(pass,900)};
-  const pass=()=>{turn=1-turn;startTurn()};
-  const cpu=()=>{if(done)return;if(!rolled){roll();if(rolled)tmr=setTimeout(cpu,900);return}
-    /* aparta todo lo que puntúa: tríos, luego unos y cincos */const free=dice.map((v,i)=>[v,i]).filter(([,i])=>!locked[i]);const c={};free.forEach(([v])=>c[v]=(c[v]||0)+1);
-    free.forEach(([v,i])=>{held[i]=c[v]>=3||v===1||v===5});if(free.length===6&&score(free.map(x=>x[0]))>0)free.forEach(([,i])=>held[i]=true);draw('La máquina aparta dados…');
-    const left=dice.filter((v,i)=>!locked[i]&&!held[i]).length,tot=acc+selVal();
-    tmr=setTimeout(()=>{if(done)return;if((tot>=350&&left<=2)||tot>=600||sc[1]+tot>=10000||(left>0&&left<=1&&tot>=200))bank();else{roll();if(rolled)tmr=setTimeout(cpu,900)}},900)};
-  const draw=m=>{$(el,'#fch').innerHTML=[0,1].map(p=>`<div class="chip${turn===p&&!done?' hgon':''}"><b>${fmt(sc[p])}</b><span>${nm(p)}</span></div>`).join('')+`<div class="chip"><b>${fmt(acc+(rolled?Math.max(0,selVal()):0))}</b><span>Este turno</span></div>`;
-    $(el,'#fk').innerHTML=dice.map((v,i)=>`<button data-i="${i}" class="${locked[i]?'lk':held[i]?'hd':''}" ${!v||locked[i]?'disabled':''}>${v?`<i class="d${v}">${'<b></b>'.repeat(v)}</i>`:''}</button>`).join('');
-    const human=!(mode==='cpu'&&turn===1)&&!done;$(el,'#rl').disabled=!human;$(el,'#bk').disabled=!human||!rolled;$(el,'#rl').textContent=done?'Nueva partida':rolled?'Volver a tirar':'Tirar';if(done)$(el,'#rl').disabled=false;if(m)$(el,'#st').textContent=m};
-  $(el,'#fk').onclick=e=>{const b=e.target.closest('button');if(!b||!rolled||(mode==='cpu'&&turn===1))return;const i=+b.dataset.i;if(locked[i])return;held[i]=!held[i];sfx.tap();const v=selVal();draw(v<0?'Esa selección no puntúa':`Apartado: ${v} puntos`)};
-  $(el,'#rl').onclick=()=>{if(done){newGame();return}roll()};$(el,'#bk').onclick=bank;
-  $(el,'[data-seg=mode]').onclick=e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('fkmode',mode);segOn(el,'mode',mode);newGame()};
-  newGame();return()=>clearTimeout(tmr)}};
+  let mode=store.get('fkmode','cpu'),sc,turn,dv,ap,fi,acc,rod,done,tmr=0,gira=0,nula=false;
+  el.innerHTML=seg('mode',MODE,mode)+head('',`<span class="stat" id="vs"></span>`)+`<div class="felt tapete fkt"><div class="fkb" id="pg"></div><div class="fkd" id="fk"></div><button class="fkp" id="tp">1 = 100 · 5 = 50 · tres iguales = ×100 · escalera = 1.500</button></div><div class="status" id="st" aria-live="polite"></div><div class="bar"><button class="btn" id="pl">Plantarse</button><button class="btn pri" id="rl">Tirar</button></div>`;
+  const lv=lvl(el,'fklv',()=>mode,()=>nuevo()),nm=p=>mode==='cpu'?(p?'La máquina':'Tú'):A.P(p+1),cpuT=()=>mode==='cpu'&&turn===1,later=(f,ms)=>{clearTimeout(tmr);tmr=setTimeout(f,ms)};
+  const pt=L=>{if(!L.length)return 0;const c=[0,0,0,0,0,0,0];L.forEach(v=>c[v]++);if(L.length===6&&c.slice(1).every(x=>x===1))return 1500;if(L.length===6&&c.filter(x=>x===2).length===3)return 750;let s=0;for(let f=1;f<=6;f++){let n=c[f];if(n>=3){s+=(f===1?1000:f*100)*2**(n-3);n=0}if(f===1)s+=n*100;else if(f===5)s+=n*50;else if(n)return-1}return s};
+  const hay=L=>{const c=[0,0,0,0,0,0,0];L.forEach(v=>c[v]++);return!!(c[1]||c[5]||c.some(x=>x>=3)||L.length===6&&c.filter(x=>x===2).length===3)},sirve=i=>{const L=dv.filter((v,k)=>!fi[k]),v=dv[i],n=L.filter(x=>x===v).length;return v===1||v===5||n>=3||L.length===6&&pt(L)>0};
+  const sel=()=>pt(dv.filter((v,i)=>ap[i]&&!fi[i])),nuevo=()=>{clearTimeout(tmr);sc=[0,0];turn=0;done=false;turno()};A.again=()=>nuevo();
+  const turno=()=>{dv=[1,2,3,4,5,6];ap=Array(6).fill(false);fi=Array(6).fill(false);acc=0;rod=false;nula=false;draw(`${A.tt(nm(turn))}: tira los dados`);if(cpuT())later(cpu,800)};
+  const tira=()=>{const s=sel();if(rod){if(s<=0){sfx.bad();toast(s<0?'Hay un dado apartado que no puntúa':'Aparta al menos un dado que puntúe');return false}acc+=s;ap.forEach((x,i)=>{if(x)fi[i]=true});if(fi.every(Boolean)){fi.fill(false);ap.fill(false);toast('¡Los seis puntúan! Tiras todos')}}
+    ap=fi.slice();rod=true;gira=8;sfx.move();const g=()=>{dv=dv.map((v,i)=>fi[i]?v:R(1,6));if(--gira>0){sfx.tick();draw('');later(g,55);return}A.buzz(15);sfx.thump();const L=dv.filter((v,i)=>!fi[i]);if(!hay(L)){nula=true;draw(`¡Nada! ${A.vb(nm(turn),'pierde','pierdes')} ${fmt(acc)} puntos`);sfx.bad();acc=0;rod=false;later(pasa,1700)}else{draw(cpuT()?'':'Aparta los dados que puntúan');if(cpuT())later(cpu,750)}};g();return true};
+  const planta=()=>{const s=sel();if(!rod||gira>0)return;if(s<=0){sfx.bad();toast(s<0?'Hay un dado apartado que no puntúa':'Aparta al menos un dado que puntúe');return}const t=acc+s;sc[turn]+=t;rod=false;acc=0;ap=Array(6).fill(true);fi=ap.slice();if(sc[turn]>=10000){done=true;draw(`${A.vb(nm(turn),'llega','llegas')} a ${fmt(sc[turn])}`.replace(/^./,c=>c.toUpperCase()));if(mode==='cpu'&&!turn)store.set('fkwins',store.get('fkwins',0)+1);settle(mode,turn+1,{win:`¡Llegas a ${fmt(sc[0])}!`});return}sfx.good();draw(`${A.vb(nm(turn),'suma','sumas')} ${fmt(t)}`.replace(/^./,c=>c.toUpperCase()));later(pasa,1100)},pasa=()=>{turn=1-turn;turno()};
+  /* la máquina aparta lo que puntúa y decide según los dados que le quedan y lo que ya se juega */
+  const cpu=()=>{if(done||!cpuT())return;if(!rod){tira();return}const L=dv.map((v,i)=>[v,i]).filter(([,i])=>!fi[i]),c={};L.forEach(([v])=>c[v]=(c[v]||0)+1);const todo=L.length===6&&pt(L.map(x=>x[0]))>0;L.forEach(([v,i])=>{ap[i]=todo||c[v]>=3||v===1||v===5});const l=lv();
+    /* si le sobran dados y poco valor, suelta los cincos para tirar más */if(l>1&&!todo){const f5=L.filter(([v])=>v===5&&c[5]<3),al=L.filter(([,i])=>ap[i]).length;if(al>f5.length&&f5.length&&6-fi.filter(Boolean).length-al>=2)f5.forEach(([,i])=>ap[i]=false)}draw('La máquina aparta…');sfx.tap();
+    const q=dv.filter((v,i)=>!fi[i]&&!ap[i]).length||6,t=acc+sel(),lim=l===1?[0,150,200,300,350,400,500][q]*(.7+Math.random()*.8):l===2?[0,200,300,450,650,1200,2500][q]:[0,250,300,500,1000,2800,9000][q],atras=sc[0]>=8500&&sc[0]>sc[1]+1500;later(()=>{if(done)return;sc[1]+t>=10000||t>=lim*(atras&&l>1?1.7:1)?planta():tira()},950)};
+  const draw=m=>{const s=rod&&!gira?Math.max(0,sel()):0,me=!done&&!cpuT();$(el,'#vs').innerHTML=vs([[nm(0),fmt(sc[0])],[nm(1),fmt(sc[1])]],turn+1,done)+chip('tu','Este turno',fmt(acc+s));$(el,'#pg').innerHTML=[0,1].map(p=>`<div class="fkg${turn===p&&!done?' on':''}"><i style="width:${Math.min(100,sc[p]/100)}%"></i><u style="left:${Math.min(100,sc[p]/100)}%;width:${turn===p?Math.min(100-Math.min(100,sc[p]/100),(acc+s)/100):0}%"></u></div>`).join('');
+    $(el,'#fk').innerHTML=dv.map((v,i)=>`<button data-i="${i}" class="die${fi[i]?' fija2':ap[i]?' apar':''}${gira>0&&!fi[i]?' rueda':''}${rod&&!gira&&!fi[i]&&!ap[i]&&me&&sirve(i)?' vale':''}${nula?' nula':''}${!rod&&!nula?' quie':''}" ${fi[i]||!rod||gira||!me?'disabled':''} aria-label="Dado ${v}">${A.cara(v)}</button>`).join('');
+    const rl=$(el,'#rl'),bk=$(el,'#pl');rl.disabled=!done&&(!me||gira>0||nula||!rod&&fi.every(Boolean));rl.textContent=done?'Nueva partida':rod?'Volver a tirar':'Tirar';bk.disabled=!me||!rod||gira>0||s<=0;bk.textContent=s>0&&rod?`Plantarse: ${fmt(acc+s)}`:'Plantarse';if(m)$(el,'#st').textContent=m;else if(m===''&&!cpuT())$(el,'#st').textContent='Rodando…'};
+  $(el,'#fk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rod||gira>0||cpuT()||done)return;const i=+b.dataset.i;if(fi[i])return;/* tres o más iguales se apartan de golpe */const v=dv[i],G2=dv.map((x,k)=>x===v&&!fi[k]?k:-1).filter(k=>k>=0),on=!ap[i];if(G2.length>=3&&v!==1&&v!==5)G2.forEach(k=>ap[k]=on);else ap[i]=on;sfx.tap();A.buzz(8);const s=sel();draw(s<0?'Esa selección no puntúa':s?`Apartado: ${fmt(s)} puntos`:'Aparta los dados que puntúan')});
+  $(el,'#rl').onclick=()=>{if(done){sfx.move();nuevo();return}if(!cpuT()&&!gira)tira()};$(el,'#pl').onclick=()=>{if(!cpuT())planta()};$(el,'#tp').onclick=()=>{sfx.tap();toast('Cuatro iguales, el doble; cinco, el cuádruple. Tres parejas, 750')};
+  $(el,'[data-seg=mode]').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;mode=x.dataset.v;store.set('fkmode',mode);segOn(el,'mode',mode);nuevo()});nuevo();return()=>clearTimeout(tmr)}};
 })();

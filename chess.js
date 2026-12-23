@@ -22,18 +22,18 @@ const engine=(fen,moves,lv)=>new Promise(res=>{const id=++reqId,local=()=>setTim
 const cancelEngine=()=>{reqId++;if(wk){try{wk.terminate()}catch(e){}wk=null}};
 
 G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'sun',cat:'estrategia',
-  help:'En «Problemas» hay más de 100 mates en 1 y en 2 jugadas para resolver. Arrastra una pieza o tócala y toca la casilla de destino. Los puntos marcan sus movimientos. Hay enroque, captura al paso, coronación a elegir y tablas por ahogado, triple repetición, 50 movimientos y material insuficiente. La partida se guarda sola: puedes salir y seguir luego.',
+  help:'En «Problemas» hay más de 100 mates en 1 y en 2 jugadas para resolver. Arrastra una pieza o tócala y toca la casilla de destino. Los puntos marcan sus movimientos. Hay enroque, captura al paso, coronación a elegir y tablas por ahogado, triple repetición, 50 movimientos y material insuficiente. Toca una jugada de la lista, o las flechas, para repasar cómo estaba el tablero. La partida se guarda sola: puedes salir y seguir luego.',
   rec:()=>{const s=store.get('chstats',{});let w=0;for(const k in s)w+=s[k].w||0;return w?w+(w===1?' victoria':' victorias'):''},
   mount(el){
   let cfg=Object.assign({mode:'cpu',color:'w',lv:3,clock:0,rot:false},store.get('chcfg',{}));
-  let view=store.get('chview','game'),pz=null,gm=null,p=null,ms=[],sel=-1,over=null,thinking=false,flipMan=false,hint=null,clk=null,lastTick=0,els=new Array(64).fill(null),dead=false,pendingPromo=null;
+  let view=store.get('chview','game'),pz=null,gm=null,p=null,ms=[],sel=-1,over=null,thinking=false,flipMan=false,hint=null,clk=null,lastTick=0,els=new Array(64).fill(null),dead=false,pendingPromo=null,peek=null;
   el.innerHTML=`${A.seg('view',[['game','Partida'],['pz','Problemas']],view)}<div class="chx">
     <div class="pbar" id="pt"></div>
     <div class="cbw"><div class="cbd" id="bd"><div class="sqs" id="sq"></div><div class="pcs" id="pc"></div><svg class="arw" id="ar" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="promo" id="pr" hidden></div><div class="endc" id="ec" hidden></div></div></div>
     <div class="pbar me" id="pb"></div>
-    <div class="mvl" id="ml" aria-label="Jugadas"></div>
-    <div class="ctr4"><button id="un"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Deshacer</button><button id="hi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Pista</button><button id="fl"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Girar</button><button id="nw" class="pri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva</button></div>
-    <div class="ctr4" id="pzc" hidden><button id="pp"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button><button id="ph"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Pista</button><button id="ps"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Solución</button><button id="pn" class="pri"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Siguiente</button></div>
+    <div class="mvw"><button id="m0" aria-label="Jugada anterior">‹</button><div class="mvl" id="ml" aria-label="Jugadas"></div><button id="m1" aria-label="Jugada siguiente">›</button></div>
+    <div class="ctr4"><button id="un"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Deshacer</button><button id="hi"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Pista</button><button id="fl"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Girar</button><button id="nw"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva</button></div>
+    <div class="ctr4" id="pzc" hidden><button id="pp"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button><button id="ph"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Pista</button><button id="ps"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Solución</button><button id="pn"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>Siguiente</button></div>
     </div>`;
   const shEl=document.createElement('div');shEl.className='chsheet';shEl.hidden=true;document.body.appendChild(shEl);
   const bd=$(el,'#bd'),SQ=$(el,'#sq'),PCS=$(el,'#pc');
@@ -45,7 +45,7 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
   const flipped=()=>{if(pz)return flipMan?pz.side>0:pz.side<0;let f=cfg.mode==='cpu'?gm.human==='b':(cfg.rot&&p.side<0);return flipMan?!f:f};
   const toView=s=>flipped()?63-s:s,fromView=v=>flipped()?63-v:v;
   const place=(node,s)=>{const v=toView(s);node.style.transform=`translate(${(v&7)*100}%,${(v>>3)*100}%)`};
-  const isHumanTurn=()=>pz?(!pz.busy&&!pz.done&&p.side===pz.side):!over&&!thinking&&(cfg.mode==='2p'||p.side===humanSide());
+  const isHumanTurn=()=>peek!=null?false:pz?(!pz.busy&&!pz.done&&p.side===pz.side):!over&&!thinking&&(cfg.mode==='2p'||p.side===humanSide());
 
   /* ---- piezas ---- */
   const mkPiece=(s,v)=>{const n=document.createElement('i');n.className='pz';n.dataset.k=pk(v);n.style.backgroundImage=IMG[pk(v)];place(n,s);PCS.appendChild(n);return n};
@@ -79,28 +79,34 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
     $(el,'#pb').innerHTML=`<span class="av ${sv>0?'w':'b'}">${pimg(sv>0?'K':'k')}</span><div class="pn"><b>Juegan ${sv>0?'blancas':'negras'}</b><small>${pz.done?'¡Resuelto!':pz.busy?'El rival responde…':pz.stage?'Ahora, el mate':'Encuentra la mejor jugada'}</small></div>${st.done.includes(pz.i)?'<div class="pzok">Resuelto</div>':''}`;$(el,'#pt').classList.remove('on');$(el,'#pb').classList.toggle('on',!pz.done);return}
   const top=flipped()?1:-1;const pt=$(el,'#pt'),pb=$(el,'#pb');pt.innerHTML=barHTML(top);pb.innerHTML=barHTML(-top);pt.classList.toggle('on',!over&&p.side===top);pb.classList.toggle('on',!over&&p.side===-top)};
   const drawMoves=()=>{const ml=$(el,'#ml');if(pz){ml.innerHTML=pz.msg?`<span class="cmv0 pzmsg ${pz.cls||''}">${pz.msg}</span>`:`<span class="cmv0">${pz.sans.join(' · ')||'Tu jugada'}</span>`;return}const S=gm.sans;if(!S.length){ml.innerHTML='<span class="cmv0">Las jugadas aparecerán aquí</span>';return}
-    const st=gm.startBlack?1:0;let h='';for(let i=0;i<S.length;i++){const ply=i+st;if(ply%2===0||i===0)h+=`<span class="cmn">${Math.floor(ply/2)+1}.${ply%2?'..':''}</span>`;h+=`<span class="cmv${i===S.length-1?' on':''}">${S[i]}</span>`}
-    if(over)h+=`<span class="cres">${over.res>0?'1-0':over.res<0?'0-1':'½-½'}</span>`;ml.innerHTML=h;ml.scrollLeft=ml.scrollWidth};
-  const draw=()=>{drawSquares();drawBars();drawMoves();drawArrow();$(el,'.ctr4:not(#pzc)').hidden=!!pz;$(el,'#pzc').hidden=!pz;if(pz){$(el,'#pp').disabled=pz.i===0;$(el,'#ph').disabled=pz.done||pz.busy;$(el,'#ps').disabled=pz.done||pz.busy;return}$(el,'#un').disabled=!gm.moves.length;$(el,'#hi').disabled=cfg.mode!=='cpu'||!isHumanTurn();$(el,'#hi').hidden=cfg.mode!=='cpu'};
+    const st=gm.startBlack?1:0;let h='';for(let i=0;i<S.length;i++){const ply=i+st;if(ply%2===0||i===0)h+=`<span class="cmn">${Math.floor(ply/2)+1}.${ply%2?'..':''}</span>`;h+=`<span class="cmv${i===(peek!=null?peek:S.length)-1?' on':''}" data-i="${i}">${S[i]}</span>`}
+    if(over)h+=`<span class="cres">${over.res>0?'1-0':over.res<0?'0-1':'½-½'}</span>`;ml.innerHTML=h;const on=ml.querySelector('.on');ml.scrollLeft=peek!=null&&on?on.offsetLeft-ml.offsetLeft-ml.clientWidth/2:peek===0?0:ml.scrollWidth};
+  const draw=()=>{drawSquares();drawBars();drawMoves();drawArrow();$(el,'.ctr4:not(#pzc)').hidden=!!pz;$(el,'#pzc').hidden=!pz;$(el,'#m0').hidden=$(el,'#m1').hidden=!!pz;$(el,'#pn').classList.toggle('pri',!!(pz&&pz.done));$(el,'#nw').classList.toggle('pri',!pz&&!!over);nav();if(pz){$(el,'#pp').disabled=pz.i===0;$(el,'#ph').disabled=pz.done||pz.busy;$(el,'#ps').disabled=pz.done||pz.busy;return}$(el,'#un').disabled=!gm.moves.length;$(el,'#hi').disabled=cfg.mode!=='cpu'||!isHumanTurn();$(el,'#hi').hidden=cfg.mode!=='cpu'};
+
+  /* ---- repaso: ver cualquier jugada anterior sin tocar la partida ---- */
+  const nav=()=>{const n=gm.moves.length,k=peek!=null?peek:n;$(el,'#m0').disabled=k<1;$(el,'#m1').disabled=k>=n;bd.classList.toggle('peek',peek!=null)};
+  const ver=k=>{const n=gm.moves.length;k=Math.max(0,Math.min(n,k));sel=-1;hint=null;$(el,'#ec').hidden=true;if(k===n){peek=null;fullRender();draw();return}
+    peek=k;const q=E.fromFEN(E.START);let lm=null;for(const[f,t,pr]of gm.moves.slice(0,k)){const m=E.legal(q).find(x=>x.f===f&&x.t===t&&x.pr===(pr||0));if(!m)break;E.make(q,m);lm=[m.f,m.t]}
+    const v=[p,ms,gm.last,over];p=q;ms=[];gm.last=lm;over=null;fullRender();drawSquares();drawArrow();[p,ms,gm.last,over]=v;drawMoves();nav()};
 
   /* ---- partida ---- */
   const save=()=>store.set('chgame',{cfg,moves:gm.moves,sans:gm.sans,human:gm.human,clocks:gm.clocks,over,hints:gm.hints,last:gm.last});
   const replay=moves=>{p=E.fromFEN(E.START);for(const[f,t,pr]of moves){const m=E.legal(p).find(x=>x.f===f&&x.t===t&&x.pr===(pr||0));if(!m)break;E.make(p,m)}ms=E.legal(p)};
-  const startGame=(resume)=>{cancelEngine();thinking=false;hint=null;sel=-1;flipMan=false;over=null;pendingPromo=null;$(el,'#ec').hidden=true;$(el,'#pr').hidden=true;
+  const startGame=(resume)=>{cancelEngine();thinking=false;hint=null;sel=-1;peek=null;flipMan=false;over=null;pendingPromo=null;$(el,'#ec').hidden=true;$(el,'#pr').hidden=true;
     if(resume){gm={moves:resume.moves||[],sans:resume.sans||[],human:resume.human||'w',clocks:resume.clocks||null,hints:resume.hints||0,last:resume.last||null};replay(gm.moves);over=resume.over||null}
     else{const human=cfg.mode==='cpu'?(cfg.color==='r'?(Math.random()<.5?'w':'b'):cfg.color):'w';gm={moves:[],sans:[],human,clocks:cfg.clock?[cfg.clock*60000,cfg.clock*60000]:null,hints:0,last:null};replay([])}
     fullRender();draw();save();startClock();if(over)showEnd();else maybeEngine()};
   const finish=(res,why)=>{over={res,why};stopClock();sel=-1;hint=null;draw();save();
     const st=store.get('chstats',{}),k=cfg.mode==='cpu'?'l'+cfg.lv:'p2',o=st[k]||{w:0,d:0,l:0};
-    if(cfg.mode==='cpu'){const me=humanSide();if(res===me){o.w++;win('¡Has ganado!')}else if(res===0){o.d++;sfx.good();toast('Tablas')}else{o.l++;sfx.lose()}}
-    else{o[res===0?'d':'w']++;if(res)A.duel(res>0?1:2);if(res)win(res>0?'¡Ganan las blancas!':'¡Ganan las negras!');else{sfx.good();toast('Tablas')}}
+    if(cfg.mode==='cpu'){const me=humanSide();if(res===me){o.w++;win('')}else if(res===0){o.d++;A.tie('')}else{o.l++;sfx.lose()}}
+    else{o[res===0?'d':'w']++;if(res)A.duel(res>0?1:2);if(res)win('');else A.tie('')}
     st[k]=o;store.set('chstats',st);setTimeout(()=>{if(!dead&&over)showEnd()},res===0?500:900)};
   const showEnd=()=>{const me=humanSide(),cpu=cfg.mode==='cpu';
     const t=over.res===0?'Tablas':cpu?(over.res===me?'¡Victoria!':'Derrota'):(over.res>0?'Ganan blancas':'Ganan negras');
     const st=store.get('chstats',{})[cpu?'l'+cfg.lv:'p2']||{w:0,d:0,l:0};
     const ec=$(el,'#ec');ec.hidden=false;ec.className='endc '+(over.res===0?'dr':cpu&&over.res!==me?'ls':'wn');
     ec.innerHTML=`<div class="ecard"><span class="eic">${pimg(over.res===0?(me<0?'k':'K'):over.res>0?'K':'k')}</span><small>${WHY[over.why]||''}</small><b>${t}</b>${cpu?`<p>Contra ${LVN[cfg.lv]}: ${st.w} ganadas · ${st.d} tablas · ${st.l} perdidas</p>`:''}<div class="eb"><button class="btn" id="vw">Ver tablero</button><button class="btn pri" id="rv">Revancha</button></div></div>`;
-    $(ec,'#vw').onclick=()=>{ec.hidden=true};$(ec,'#rv').onclick=()=>{if(cfg.mode==='cpu'&&cfg.color!=='r')cfg.color=gm.human==='w'?'b':'w';store.set('chcfg',cfg);startGame()}};
+    $(ec,'#vw').onclick=()=>{ec.hidden=true;toast('Con ‹ y › repasas la partida')};$(ec,'#rv').onclick=()=>{if(cfg.mode==='cpu'&&cfg.color!=='r')cfg.color=gm.human==='w'?'b':'w';store.set('chcfg',cfg);startGame()}};
   const afterMove=(m,dragged)=>{const san=E.san(p,m,ms);E.make(p,m);gm.moves.push([m.f,m.t,m.pr]);gm.sans.push(san);gm.last=[m.f,m.t];ms=E.legal(p);sel=-1;hint=null;
     animate(m,dragged);const st=E.status(p);
     if(m.fl&2){sfx.move();setTimeout(()=>sfx.move(),90)}else if(m.cap)sfx.pop();else sfx.move();buzz(8);
@@ -110,7 +116,7 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
     if(cand.length>1){openPromo(f,t,cand,dragged);return true}afterMove(cand[0],dragged);return true};
   const maybeEngine=()=>{if(over||cfg.mode!=='cpu'||p.side===humanSide())return;thinking=true;drawBars();$(el,'#hi').disabled=true;const t0=Date.now(),snap=gm.moves.length;
     engine(E.START,gm.moves,cfg.lv).then(r=>{if(dead||over||gm.moves.length!==snap)return;const wait=Math.max(0,420-(Date.now()-t0));
-      setTimeout(()=>{if(dead||over||gm.moves.length!==snap)return;thinking=false;const m=r&&ms.find(x=>x.f===r.f&&x.t===r.t&&x.pr===(r.pr||0));if(m)afterMove(m);else draw()},wait)})};
+      setTimeout(()=>{if(dead||over||gm.moves.length!==snap)return;thinking=false;const m=r&&ms.find(x=>x.f===r.f&&x.t===r.t&&x.pr===(r.pr||0));if(peek!=null){peek=null;fullRender()}if(m)afterMove(m);else draw()},wait)})};
 
   /* ---- coronación ---- */
   const openPromo=(f,t,cand,dragged)=>{const pr=$(el,'#pr'),v=toView(t),side=p.side,top=(v>>3)===0;pendingPromo={f,t};
@@ -120,8 +126,8 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
 
   /* ---- reloj ---- */
   const stopClock=()=>{clearInterval(clk);clk=null};
-  const startClock=()=>{stopClock();if(!gm.clocks||over||gm.moves.length<1)return;lastTick=Date.now();
-    clk=setInterval(()=>{if(dead||over){stopClock();return}const now=Date.now(),dt=now-lastTick;lastTick=now;const i=p.side>0?0:1;gm.clocks[i]-=dt;
+  const startClock=()=>{stopClock();if(!gm.clocks||over||gm.moves.length<1)return;lastTick=A.now();
+    clk=setInterval(()=>{if(dead||over){stopClock();return}const now=A.now(),dt=now-lastTick;lastTick=now;const i=p.side>0?0:1;gm.clocks[i]-=dt;
       const n=el.querySelector(`.clk[data-s="${p.side}"]`);if(n){n.textContent=fmtClk(gm.clocks[i]);n.classList.toggle('low',gm.clocks[i]<20000)}
       if(gm.clocks[i]<=0){gm.clocks[i]=0;cancelEngine();thinking=false;const b=p.b,oth=[];for(let s=0;s<64;s++)if(b[s]&&(b[s]>0)!==(p.side>0)&&Math.abs(b[s])!==6)oth.push(Math.abs(b[s]));
         finish(!oth.length||(oth.length===1&&(oth[0]===2||oth[0]===3))?0:-p.side,'tiempo')}},200)};
@@ -130,7 +136,7 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
   const sqAt=(x,y)=>{const r=bd.getBoundingClientRect(),c=Math.floor((x-r.left)/r.width*8),w=Math.floor((y-r.top)/r.height*8);if(c<0||c>7||w<0||w>7)return -1;return fromView(w*8+c)};
   let drag=null;
   const own=s=>p.b[s]&&(p.b[s]>0)===(p.side>0);
-  bd.addEventListener('pointerdown',e=>{if(e.target.closest('.promo,.endc'))return;if(!isHumanTurn()||pendingPromo)return;const s=sqAt(e.clientX,e.clientY);if(s<0)return;
+  bd.addEventListener('pointerdown',e=>{if(e.target.closest('.promo,.endc'))return;if(peek!=null){ver(1e9);return}if(!isHumanTurn()||pendingPromo)return;const s=sqAt(e.clientX,e.clientY);if(s<0)return;
     if(sel>=0&&s!==sel&&ms.some(m=>m.f===sel&&m.t===s)){drag={tap:s,x:e.clientX,y:e.clientY};return}
     if(own(s)){const was=sel===s;sel=s;hint=null;drawSquares();drawArrow();if(!was)sfx.tap();drag={s,was,x:e.clientX,y:e.clientY,on:false,id:e.pointerId};try{bd.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}
     else{sel=-1;drawSquares()}});
@@ -147,18 +153,19 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
   bd.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
 
   /* ---- botones ---- */
-  $(el,'#un').onclick=()=>{if(!gm.moves.length)return;cancelEngine();thinking=false;let n=1;
+  $(el,'#m0').onclick=()=>{sfx.move();ver((peek!=null?peek:gm.moves.length)-1)};$(el,'#m1').onclick=()=>{sfx.move();ver((peek!=null?peek:gm.moves.length)+1)};$(el,'#ml').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!pz){sfx.tap();ver(+b.dataset.i+1)}};
+  $(el,'#un').onclick=()=>{if(!gm.moves.length)return;peek=null;cancelEngine();thinking=false;let n=1;
     if(cfg.mode==='cpu'){const me=humanSide();n=0;const M=gm.moves.length;/* deshace hasta que vuelva a tocarte y quita tu última jugada */
       for(let k=1;k<=M;k++){const sideToMoveAfter=((M-k)%2===0)?1:-1;if(sideToMoveAfter===me){n=k;break}}if(!n)n=M}
     gm.moves.splice(-n);gm.sans.splice(-n);const L=gm.moves[gm.moves.length-1];gm.last=L?[L[0],L[1]]:null;over=null;$(el,'#ec').hidden=true;replay(gm.moves);sel=-1;hint=null;fullRender();draw();save();startClock();sfx.tap();maybeEngine()};
-  $(el,'#hi').onclick=()=>{if(!isHumanTurn()||cfg.mode!=='cpu')return;const b=$(el,'#hi');b.disabled=true;b.classList.add('busy');const snap=gm.moves.length;
+  $(el,'#hi').onclick=()=>{if(peek!=null)ver(1e9);if(!isHumanTurn()||cfg.mode!=='cpu')return;const b=$(el,'#hi');b.disabled=true;b.classList.add('busy');const snap=gm.moves.length;
     engine(E.START,gm.moves,{ms:900}).then(r=>{if(dead)return;b.classList.remove('busy');if(gm.moves.length!==snap||!r){draw();return}hint=r;gm.hints++;save();drawArrow();sfx.good();b.disabled=false})};
-  $(el,'#fl').onclick=()=>{flipMan=!flipMan;sfx.whoosh&&sfx.whoosh();bd.classList.remove('spin');void bd.offsetWidth;bd.classList.add('spin');setTimeout(()=>{fullRender();draw()},180)};
+  $(el,'#fl').onclick=()=>{flipMan=!flipMan;sfx.whoosh&&sfx.whoosh();bd.classList.remove('spin');void bd.offsetWidth;bd.classList.add('spin');setTimeout(()=>{if(peek!=null)ver(peek);else{fullRender();draw()}},180)};
   $(el,'#nw').onclick=()=>openSheet(true);
 
   /* ---- problemas ---- */
   const mateNow=()=>{const st=E.status(p);return st.over&&st.why==='mate'};
-  const loadPz=i=>{cancelEngine();thinking=false;stopClock();i=Math.max(0,Math.min(PZ.length-1,i));const[fen,n]=PZ[i];p=E.fromFEN(fen);ms=E.legal(p);
+  const loadPz=i=>{peek=null;cancelEngine();thinking=false;stopClock();i=Math.max(0,Math.min(PZ.length-1,i));const[fen,n]=PZ[i];p=E.fromFEN(fen);ms=E.legal(p);
     pz={i,n,side:p.side,stage:0,done:false,busy:false,sans:[],msg:'',fails:0,last:null};gm={moves:[],sans:[],human:'w',clocks:null,hints:0,last:null};over=null;sel=-1;hint=null;flipMan=false;
     $(el,'#ec').hidden=true;$(el,'#pr').hidden=true;const st=store.get('chpz',{done:[]});st.i=i;store.set('chpz',st);fullRender();draw()};
   const pzSay=(m,c)=>{pz.msg=m;pz.cls=c||'';drawMoves()};
@@ -201,6 +208,6 @@ G.chess={name:'Ajedrez',d:'Cinco niveles, reloj y partidas a dos',p:'1–2',ac:'
   if(view==='pz')loadPz(store.get('chpz',{done:[]}).i||0);
   else if(saved&&saved.moves&&!saved.over&&saved.moves.length){cfg=Object.assign(cfg,saved.cfg||{});startGame(saved);toast('Partida recuperada')}
   else{gm={moves:[],sans:[],human:cfg.mode==='cpu'?(cfg.color==='b'?'b':'w'):'w',clocks:null,hints:0,last:null};replay([]);fullRender();draw();openSheet(false)}
-  A.keyH=e=>{if(e.key==='Escape'){sel=-1;drawSquares()}};
+  A.keyH=e=>{if(e.key==='Escape'){sel=-1;drawSquares()}else if(!pz&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))$(el,e.key==='ArrowLeft'?'#m0':'#m1').click()};
   return()=>{dead=true;stopClock();cancelEngine();shEl.remove()}}};
 })();

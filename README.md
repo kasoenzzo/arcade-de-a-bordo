@@ -17,7 +17,7 @@ Los iconos y la pantalla de inicio salen de `assets/` con `npm run assets`.
 Política de privacidad: `privacidad.html`.
 
 ## Pase completo (compra integrada)
-En las apps de iOS y Android hay 10 juegos gratis, el juego del día y una partida de prueba en cada uno de los demás. El resto se abre con un pago único. La lógica está en `pase.js`; en la web todo sigue abierto y se puede activar una vista previa con compra simulada desde el pasaporte.
+En las apps de iOS y Android hay 10 juegos gratis, el juego del día y una partida de prueba en cada uno de los demás. El resto se abre con un pago único. La lógica está en `pase.js`; en la web todo sigue abierto y se puede activar una vista previa con compra simulada desde Ajustes.
 
 - Identificador del producto en las dos tiendas: `es.arcadedeabordo.app.pase`
 - App Store Connect: compra integrada **no consumible**. Google Play Console: **producto único** (no suscripción).

@@ -1,14 +1,7 @@
-/* Rivales de Molino, Hex, Infección, Tres en raya total y Palillos. Nivel 1 fácil, 2 normal, 3 difícil. */
+/* Rivales de Molino, Hex, Infección y Tres en raya total. Nivel 1 fácil, 2 normal, 3 difícil. */
 (()=>{
 const now=()=>performance.now(),rnd=n=>Math.random()*n|0;
 const AI={};
-
-/* ---- Palillos: quien coge el último pierde ---- */
-AI.nim=(R,lv)=>{const big=R.filter(x=>x>1).length;let mv=null;
-  if(big<=1){const ones=R.filter(x=>x===1).length,bi=R.findIndex(x=>x>1);if(bi>=0)mv=[bi,R[bi]-(ones%2?0:1)]}
-  else{const x=R.reduce((a,b)=>a^b,0);if(x)for(let r=0;r<R.length;r++){const t=R[r]^x;if(t<R[r]){mv=[r,R[r]-t];break}}}
-  if(!mv||mv[1]<=0||Math.random()<[0,.6,.2,0][lv]){const rs=R.map((n,r)=>n?r:-1).filter(r=>r>=0),r=rs[rnd(rs.length)];mv=[r,1+rnd(lv===3?1:R[r])]}
-  return mv};
 
 /* ---- Tres en raya total: Montecarlo con selección UCB ---- */
 const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -42,23 +35,28 @@ AI.ataxx=(b,lv,T)=>{const gain=(m,p)=>{let g=m[2]?1:0;for(const j of NEAR[m[1]])
   for(let d=1;d<=maxD&&!stop;d++){let al=-1e9,bm=null;for(const m of ms){const v=-ab(aApply(b,m,2),1,d-1,-1e9,-al);if(stop)break;if(v>al){al=v;bm=m}}if(bm&&!stop){best=bm;ms.splice(ms.indexOf(bm),1);ms.unshift(bm)}}
   return best};
 
-/* ---- Hex 9×9: resistencia eléctrica aproximada con distancias ---- */
-const H=9,HN=[];for(let i=0;i<81;i++){const r=i/H|0,c=i%H;HN[i]=[[r-1,c],[r-1,c+1],[r,c-1],[r,c+1],[r+1,c-1],[r+1,c]].filter(([a,d])=>a>=0&&a<H&&d>=0&&d<H).map(([a,d])=>a*H+d)}
-/* distancias desde un lado; f=0 inicio, 1 final */
-const hD=(b,p,f)=>{const D=new Int16Array(81).fill(999);let cur=[],nx=[];const push=(i,d)=>{if(b[i]===3-p)return;const nd=d+(b[i]===p?0:1);if(nd<D[i]){D[i]=nd;(b[i]===p?cur:nx).push(i)}};
-  for(let k=0;k<H;k++){const i=p===1?(f?72+k:k):(f?k*H+8:k*H);push(i,0)}
-  let d=0;while(cur.length||nx.length){while(cur.length){const i=cur.pop();if(D[i]>d)continue;for(const j of HN[i])push(j,D[i])}cur=nx;nx=[];d++}return D};
-AI.hexDist=(b,p)=>{const D=hD(b,p,0);let m=999;for(let k=0;k<H;k++)m=Math.min(m,D[p===1?72+k:k*H+8]);return m};
+/* ---- Hex: distancias entre lados contando los puentes, en tableros de cualquier tamaño ---- */
+const HX={},hx=n=>HX[n]||(HX[n]=(()=>{const at=(r,c)=>r>=0&&r<n&&c>=0&&c<n?r*n+c:-1,NB=[],BR=[];
+  for(let i=0;i<n*n;i++){const r=i/n|0,c=i%n;NB[i]=[at(r-1,c),at(r-1,c+1),at(r,c-1),at(r,c+1),at(r+1,c-1),at(r+1,c)].filter(x=>x>=0);
+    /* puente: casilla a dos pasos y las dos libres que la conectan */BR[i]=[[r-2,c+1,r-1,c,r-1,c+1],[r-1,c+2,r-1,c+1,r,c+1],[r+1,c+1,r,c+1,r+1,c],[r+2,c-1,r+1,c,r+1,c-1],[r+1,c-2,r+1,c-1,r,c-1],[r-1,c-1,r,c-1,r-1,c]].map(q=>[at(q[0],q[1]),at(q[2],q[3]),at(q[4],q[5])]).filter(q=>q[0]>=0&&q[1]>=0&&q[2]>=0)}
+  return{NB,BR}})());
+/* distancias desde un lado; f=0 inicio, 1 final; con pu se cuentan los puentes */
+const hD=(b,n,p,f,pu)=>{const{NB,BR}=hx(n),D=new Int16Array(n*n).fill(999);let cur=[],nx=[];const push=(i,d)=>{if(b[i]===3-p)return;const nd=d+(b[i]===p?0:1);if(nd<D[i]){D[i]=nd;(b[i]===p?cur:nx).push(i)}},cel=(l,k)=>p===1?(f?(n-1-l)*n+k:l*n+k):(f?k*n+n-1-l:k*n+l);
+  for(let k=0;k<n;k++)push(cel(0,k),0);
+  /* en la segunda línea, con los dos huecos del borde libres, ya se está unido */
+  if(pu)for(let k=0;k<n;k++){const k2=f?k-1:k+1;if(k2>=0&&k2<n&&!b[cel(0,k)]&&!b[cel(0,k2)])push(cel(1,k),0)}
+  let d=0;while(cur.length||nx.length){while(cur.length){const i=cur.pop();if(D[i]>d)continue;for(const j of NB[i])push(j,D[i]);if(pu)for(const q of BR[i])if(!b[q[1]]&&!b[q[2]])push(q[0],D[i])}cur=nx;nx=[];d++}return D};
+AI.hexDist=(b,p)=>{const n=Math.round(Math.sqrt(b.length)),D=hD(b,n,p,0);let m=999;for(let k=0;k<n;k++)m=Math.min(m,D[p===1?(n-1)*n+k:k*n+n-1]);return m};
 /* longitud del camino más corto y cuántas casillas distintas lo mantienen */
-const hVal=(b,p)=>{const A=hD(b,p,0),B=hD(b,p,1);let m=999,c=0;for(let i=0;i<81;i++){if(b[i]===3-p)continue;const t=A[i]+B[i]-(b[i]===p?0:1);if(t<m){m=t;c=1}else if(t===m&&!b[i])c++}return m>=900?99:m-Math.min(c,24)*.03};
-AI.hex=(b,lv)=>{b=b.slice();const free=[];for(let i=0;i<81;i++)if(!b[i])free.push(i);
-  const ev=()=>hVal(b,1)-hVal(b,2);const sc=[];
-  for(const i of free){b[i]=2;if(AI.hexDist(b,2)===0)return i;let v=ev();b[i]=1;v+=.9*hVal(b,2)-.9*hVal(b,1);b[i]=0;v-=(Math.abs((i/H|0)-4)+Math.abs(i%H-4))*.03;sc.push([v+Math.random()*(lv===1?2.6:.15),i])}
+const hVal=(b,n,p)=>{const A=hD(b,n,p,0,1),B=hD(b,n,p,1,1);let m=999,c=0;for(let i=0;i<b.length;i++){if(b[i]===3-p)continue;const t=A[i]+B[i]-(b[i]===p?0:1);if(t<m){m=t;c=1}else if(t===m&&!b[i])c++}return m>=900?99:m-Math.min(c,24)*.03};
+AI.hex=(b,lv)=>{b=b.slice();const n=Math.round(Math.sqrt(b.length)),NB=hx(n).NB,md=(n-1)/2,free=[];for(let i=0;i<b.length;i++)if(!b[i])free.push(i);
+  const ev=t=>hVal(b,n,1)-hVal(b,n,2)+(t?-.45:.45);const sc=[];
+  for(const i of free){b[i]=2;if(AI.hexDist(b,2)===0)return i;let v=hVal(b,n,1)-hVal(b,n,2);b[i]=1;v+=.9*hVal(b,n,2)-.9*hVal(b,n,1);b[i]=0;v-=(Math.abs((i/n|0)-md)+Math.abs(i%n-md))*.03;sc.push([v+Math.random()*(lv===1?2.6:.15),i])}
   sc.sort((x,y)=>y[0]-x[0]);if(lv<3||free.length<3)return sc[0][1];
   /* difícil: comprueba las mejores respuestas del rival y mi réplica */
-  let best=sc[0][1],bv=-1e9;const t0=now();for(const[,i]of sc.slice(0,14)){if(now()-t0>900)break;b[i]=2;let worst=1e9;const rep=[];
-    for(const j of free){if(j===i)continue;b[j]=1;const e=ev();b[j]=0;rep.push([e,j])}rep.sort((x,y)=>x[0]-y[0]);
-    for(const[,j]of rep.slice(0,5)){b[j]=1;let mine=-1e9;if(AI.hexDist(b,1)===0)mine=-1e6;else for(const k of sc.slice(0,18).map(x=>x[1]).concat(HN[j])){if(b[k])continue;b[k]=2;const e=ev();b[k]=0;if(e>mine)mine=e}b[j]=0;if(mine<worst)worst=mine;if(worst<bv)break}
+  let best=sc[0][1],bv=-1e9;const t0=now();for(const[,i]of sc.slice(0,22)){if(now()-t0>900)break;b[i]=2;let worst=1e9;const rep=[];
+    for(const j of free){if(j===i)continue;b[j]=1;const e=ev(1);b[j]=0;rep.push([e,j])}rep.sort((x,y)=>x[0]-y[0]);
+    for(const[,j]of rep.slice(0,7)){b[j]=1;let mine=-1e9;if(AI.hexDist(b,1)===0)mine=-1e6;else for(const k of sc.slice(0,18).map(x=>x[1]).concat(NB[j])){if(b[k])continue;b[k]=2;const e=ev(0);b[k]=0;if(e>mine)mine=e}b[j]=0;if(mine<worst)worst=mine;if(worst<bv)break}
     b[i]=0;if(worst>bv){bv=worst;best=i}}return best};
 
 /* ---- Molino: alfa-beta con tiempo ---- */

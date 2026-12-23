@@ -23,7 +23,7 @@ const save=end=>{const t=trials(),o=t[cur]||{s:0};o.s+=sec;sec=0;if(end)o.end=1;
 const enter=id=>{leave();over=false;if(state(id)!=='trial')return;cur=id;sec=0;tm=setInterval(()=>{if(document.visibilityState==='visible'&&++sec>=5)save()},1000)};
 const leave=()=>{if(!cur)return;clearInterval(tm);const o=save();if(!over&&o.s>=TRY_MAX)save(true);cur=null;over=false};
 const result=()=>{if(!cur||over)return;if(save().s<TRY_MIN)return;over=true;save(true);A.emit('trialend',cur)};
-A.on('win',result);A.on('lose',result);
+for(const ev of['win','lose','tie','end'])A.on(ev,result);
 
 /* ---- tienda ---- */
 let price=null,pstate='idle';

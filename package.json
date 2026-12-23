@@ -13,8 +13,10 @@
   "dependencies": {
     "@capacitor/android": "^8.7.1",
     "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.7",
     "@capacitor/haptics": "^8.0.3",
     "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.4",
     "@capgo/native-purchases": "^8.11.2"
   },
   "devDependencies": {
